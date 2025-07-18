@@ -1,0 +1,41 @@
+/* frontend/src/App.css */
+:root {
+  --main-bg: #12121c;
+  --text-primary: #e0e0e0;
+}
+
+/* Apply a more modern box-sizing model to all elements */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", sans-serif;
+  background-color: var(--main-bg);
+  color: var(--text-primary);
+  overflow: hidden; /* Prevent the body itself from ever scrolling */
+}
+
+.app-container {
+  display: flex;
+  height: 100vh; /* Fill the entire screen height */
+  width: 100vw; /* Fill the entire screen width */
+}
+
+/* The main content area that will hold the current page */
+.main-content {
+  flex-grow: 1; /* Allow this container to take up all available space */
+
+  /* --- THIS IS THE KEY FIX --- */
+  /* This container will handle the scrolling for the page content */
+  overflow-y: auto;
+
+  /* We remove the fixed height from here. It will now be determined by its parent. */
+  height: 100%;
+
+  /* Add padding directly to the scrolling container */
+  padding: 2rem 3rem;
+}
