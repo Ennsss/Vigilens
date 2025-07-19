@@ -1,4 +1,3 @@
-````markdown
 # VigiLens / Camonyou: An Intelligent Surveillance System
 
 VigiLens is a comprehensive, AI-powered surveillance system designed to detect suspicious shoplifting behaviors for both real-time monitoring and post-event security investigations. The system leverages state-of-the-art pose estimation to analyze video feeds, flag anomalies, and present findings in a centralized, user-friendly web interface.
@@ -57,7 +56,6 @@ Follow these steps to set up and run the VigiLens project on your local machine.
 git clone https://github.com/bear-hunter/Camonyou.git
 cd Camonyou
 ```
-````
 
 ### 2. Backend Setup
 
