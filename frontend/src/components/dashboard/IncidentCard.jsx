@@ -1,14 +1,14 @@
 // frontend/src/components/dashboard/IncidentCard.jsx
 import React from "react";
-import { Link } from "react-router-dom"; // Import Link
+import { Link } from "react-router-dom";
 import "./IncidentCard.css";
 import { BsClock, BsCameraVideo } from "react-icons/bs";
 
 const IncidentCard = ({ id, timestamp, cameraName, imageUrl }) => {
   return (
-    // The entire card is a Link component that navigates to the review page
     <Link to={`/incident/${id}`} className="incident-card-link">
       <div className="incident-image-placeholder">
+        {/* This check prevents a crash if imageUrl is missing */}
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -21,17 +21,14 @@ const IncidentCard = ({ id, timestamp, cameraName, imageUrl }) => {
       </div>
       <div className="incident-content">
         <h3>Incident #{id}</h3>
-
         <div className="info-item">
           <BsClock className="info-icon" />
-          <span>{timestamp}</span>
+          <span>{timestamp || "N/A"}</span>
         </div>
-
         <div className="info-item">
           <BsCameraVideo className="info-icon" />
-          <span>Camera: {cameraName}</span>
+          <span>Camera: {cameraName || "N/A"}</span>
         </div>
-
         <div className="review-button">REVIEW INCIDENT</div>
       </div>
     </Link>

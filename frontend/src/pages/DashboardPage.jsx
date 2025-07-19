@@ -1,82 +1,94 @@
 // frontend/src/pages/DashboardPage.jsx
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { FiPlus } from "react-icons/fi";
-import { getIncidents } from "../services/api";
+import { Link } from "react-router-dom";
+import { getIncidents, getDashboardStats } from "../services/api";
 import IncidentCard from "../components/dashboard/IncidentCard.jsx";
 import "./DashboardPage.css";
 
 const DashboardPage = () => {
-  const [incidents, setIncidents] = useState([]);
+  const [stats, setStats] = useState({
+    total_incidents: 0,
+    active_cameras: 0,
+    top_cameras: [],
+  });
+  const [recentIncidents, setRecentIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
-    // This function fetches the latest incidents from the backend
-    const fetchIncidents = async () => {
+    const fetchDashboardData = async () => {
       try {
-        // We don't need to set loading to true on every poll, only the first time
-        // setLoading(true);
-        const response = await getIncidents();
-        setIncidents(response.data);
+        setLoading(true);
+        // Fetch both stats and recent incidents in parallel
+        const [statsResponse, incidentsResponse] = await Promise.all([
+          getDashboardStats(),
+          getIncidents(),
+        ]);
+        setStats(statsResponse.data);
+        setRecentIncidents(incidentsResponse.data.slice(0, 3));
       } catch (err) {
-        // Only set the error if it's the first fetch that fails
-        if (loading) {
-          setError("Failed to fetch incidents. Is the backend server running?");
-        }
-        console.error(err);
+        console.error("Failed to load dashboard data:", err);
       } finally {
-        // Only set loading to false on the very first fetch
-        if (loading) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     };
+    fetchDashboardData();
+  }, []);
 
-    // Fetch incidents immediately when the component mounts
-    fetchIncidents();
-
-    // --- THIS IS THE KEY CHANGE ---
-    // Set up a polling interval to automatically refresh the incident list
-    // every 5 seconds (5000 milliseconds) for a real-time experience.
-    const interval = setInterval(fetchIncidents, 5000);
-
-    // This is a cleanup function. It runs when the component is unmounted
-    // to prevent memory leaks by stopping the interval.
-    return () => clearInterval(interval);
-  }, [loading]); // The dependency array ensures the initial loading state is handled correctly.
-
-  const handleCardClick = (incidentId) => {
-    navigate(`/incident/${incidentId}`);
-  };
+  if (loading) {
+    return (
+      <div className="dashboard-page">
+        <p>Loading Dashboard...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="dashboard-page">
       <header className="dashboard-header">
-        <h1 className="dashboard-title">Incident Dashboard</h1>
-        <Link to="/upload" className="upload-button">
-          <FiPlus />
-          Upload Video
-        </Link>
+        <h1 className="dashboard-title">Dashboard Overview</h1>
       </header>
 
+      <div className="stats-grid">
+        <div className="stat-card">
+          <h2 className="stat-card-title">Total Incidents</h2>
+          <p className="stat-card-value">{stats.total_incidents}</p>
+        </div>
+        <div className="stat-card">
+          <h2 className="stat-card-title">Monitored Cameras</h2>
+          <p className="stat-card-value">{stats.active_cameras}</p>
+        </div>
+        <div className="stat-card">
+          <h2 className="stat-card-title">Top Cameras by Activity</h2>
+          {stats.top_cameras.length > 0 ? (
+            <ul className="top-cameras-list">
+              {stats.top_cameras.map((cam) => (
+                <li key={cam.id} className="top-cameras-item">
+                  <span>{cam.id}</span>
+                  <span className="count">{cam.count}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No incidents recorded.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="recent-incidents-header">
+        <h2>Most Recent Incidents</h2>
+        <Link to="/incidents" className="view-all-button">
+          View All Incidents
+        </Link>
+      </div>
+
       <div className="incidents-list">
-        {loading && <p>Loading incidents...</p>}
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        {!loading && !error && incidents.length === 0 && (
-          <p>
-            No incidents found. Upload a video or monitor a live feed to begin.
-          </p>
-        )}
-        {incidents.map((incident) => (
+        {recentIncidents.map((incident) => (
           <IncidentCard
             key={incident.id}
             id={incident.id}
             timestamp={new Date(incident.timestamp).toLocaleString()}
             cameraName={incident.camera_id}
             imageUrl={incident.thumbnail_url}
-            onClick={() => handleCardClick(incident.id)}
           />
         ))}
       </div>

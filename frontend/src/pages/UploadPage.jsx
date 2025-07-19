@@ -1,108 +1,157 @@
 // frontend/src/pages/UploadPage.jsx
-import React, { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { uploadVideo, getTaskStatus } from "../services/api.js";
 import { generateVideoThumbnail } from "../services/videoUtils.js";
-import { uploadVideo } from "../services/api.js"; // <-- Import our API uploader
 import "./UploadPage.css";
-import { FiVideo, FiX } from "react-icons/fi";
+import {
+  FiVideo,
+  FiX,
+  FiCheckCircle,
+  FiLoader,
+  FiAlertTriangle,
+  FiUploadCloud,
+} from "react-icons/fi";
 
 const UploadPage = () => {
   const [filesData, setFilesData] = useState([]);
-  const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef(null);
-  const navigate = useNavigate(); // Hook for navigation
 
-  const processFiles = async (newFiles) => {
-    const fileList = Array.from(newFiles).filter((file) =>
-      file.type.startsWith("video/")
+  useEffect(() => {
+    const tasksToPoll = filesData.filter(
+      (f) => ["uploading", "processing"].includes(f.status) && f.taskId
     );
-    if (fileList.length === 0) return;
-    const initialData = fileList.map((file) => ({
-      file,
-      thumbnailSrc: "loading",
-    }));
-    setFilesData((prevData) => [...prevData, ...initialData]);
-    for (const file of fileList) {
-      try {
-        const thumb = await generateVideoThumbnail(file);
-        setFilesData((prevData) =>
-          prevData.map((data) =>
-            data.file === file ? { ...data, thumbnailSrc: thumb } : data
-          )
-        );
-      } catch (error) {
-        console.error("Error generating thumbnail for", file.name, error);
-        setFilesData((prevData) =>
-          prevData.map((data) =>
-            data.file === file ? { ...data, thumbnailSrc: "error" } : data
-          )
-        );
+    if (tasksToPoll.length === 0) return;
+
+    const interval = setInterval(async () => {
+      let active_tasks = 0;
+      for (const task of tasksToPoll) {
+        if (!["complete", "error"].includes(task.status)) {
+          active_tasks++;
+          try {
+            const response = await getTaskStatus(task.taskId);
+            const { status, incident_id, progress } = response.data;
+            setFilesData((prevData) =>
+              prevData.map((f) =>
+                f.taskId === task.taskId
+                  ? { ...f, status, incidentId: incident_id, progress }
+                  : f
+              )
+            );
+          } catch (error) {
+            console.error(
+              `Failed to get status for task ${task.taskId}`,
+              error
+            );
+            setFilesData((prevData) =>
+              prevData.map((f) =>
+                f.taskId === task.taskId
+                  ? { ...f, status: "error", progress: 0 }
+                  : f
+              )
+            );
+          }
+        }
       }
-    }
-  };
+      if (active_tasks === 0) {
+        clearInterval(interval);
+      }
+    }, 2000);
 
-  const handleDrag = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragActive(true);
-  };
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragActive(false);
-  };
-  const handleDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragActive(false);
-    if (e.dataTransfer.files) processFiles(e.dataTransfer.files);
-  };
+    return () => clearInterval(interval);
+  }, [filesData]);
 
-  const handleFileChange = (e) => {
-    if (e.target.files) processFiles(e.target.files);
-    e.target.value = null;
-  };
+  const handleFileSelection = (newFiles) => {
+    const videoFiles = Array.from(newFiles)
+      .filter((file) => file.type.startsWith("video/"))
+      .map((file) => ({
+        file,
+        status: "pending",
+        name: file.name,
+        taskId: null,
+        incidentId: null,
+        progress: 0,
+        thumbnailSrc: "loading",
+      }));
 
-  const handleRemoveFile = (indexToRemove) => {
-    setFilesData((prevData) =>
-      prevData.filter((_, index) => index !== indexToRemove)
-    );
-  };
+    setFilesData((prevFiles) => [...prevFiles, ...videoFiles]);
 
-  const handleSelectClick = () => fileInputRef.current.click();
-
-  // --- THIS IS THE UPDATED FUNCTION ---
-  const handleAnalyze = async () => {
-    if (filesData.length === 0) return;
-
-    // For simplicity, we'll upload files one by one.
-    // In a real app, you might use Promise.all for parallel uploads.
-    for (const data of filesData) {
-      try {
-        console.log(`Uploading ${data.file.name}...`);
-        await uploadVideo(data.file, (progressEvent) => {
-          // You can add a progress bar here later if you want
-          const percentCompleted = Math.round(
-            (progressEvent.loaded * 100) / progressEvent.total
+    videoFiles.forEach((videoFile) => {
+      generateVideoThumbnail(videoFile.file)
+        .then((thumb) => {
+          setFilesData((prevData) =>
+            prevData.map((data) =>
+              data.file === videoFile.file
+                ? { ...data, thumbnailSrc: thumb }
+                : data
+            )
           );
-          console.log(
-            `Upload progress for ${data.file.name}: ${percentCompleted}%`
+        })
+        .catch(() => {
+          setFilesData((prevData) =>
+            prevData.map((data) =>
+              data.file === videoFile.file
+                ? { ...data, thumbnailSrc: "error" }
+                : data
+            )
           );
         });
-        console.log(`${data.file.name} uploaded successfully.`);
+    });
+  };
+
+  const handleAnalyze = async () => {
+    setFilesData((prev) =>
+      prev.map((f) =>
+        f.status === "pending" ? { ...f, status: "uploading", progress: 5 } : f
+      )
+    );
+
+    const pendingFiles = filesData.filter((f) => f.status === "pending");
+    for (const data of pendingFiles) {
+      try {
+        const response = await uploadVideo(data.file);
+        const { task_id } = response.data;
+        setFilesData((prev) =>
+          prev.map((f) =>
+            f.file === data.file
+              ? { ...f, status: "processing", taskId: task_id, progress: 10 }
+              : f
+          )
+        );
       } catch (error) {
         console.error(`Failed to upload ${data.file.name}`, error);
-        alert(
-          `An error occurred while uploading ${data.file.name}. Please check the console.`
+        setFilesData((prev) =>
+          prev.map((f) =>
+            f.file === data.file ? { ...f, status: "error" } : f
+          )
         );
       }
     }
+  };
 
-    // After all uploads are done, show a confirmation and navigate to the dashboard
-    alert(
-      "All files have been uploaded for analysis. You will now be redirected to the dashboard."
-    );
-    navigate("/"); // Navigate back to the dashboard page
+  const handleRemoveFile = (index) =>
+    setFilesData((p) => p.filter((_, i) => i !== index));
+  const handleClearAll = () => setFilesData([]);
+  const handleSelectClick = () => fileInputRef.current.click();
+
+  const isWorking = filesData.some((f) =>
+    ["uploading", "processing"].includes(f.status)
+  );
+  const hasPending = filesData.some((f) => f.status === "pending");
+
+  const StatusIcon = ({ status, incidentId }) => {
+    if (status === "complete") {
+      return incidentId ? (
+        <Link to={`/incident/${incidentId}`}>
+          <FiCheckCircle className="status-icon complete" />
+        </Link>
+      ) : (
+        <FiCheckCircle className="status-icon no-anomaly" />
+      );
+    }
+    if (status === "error")
+      return <FiAlertTriangle className="status-icon error" />;
+    return null;
   };
 
   return (
@@ -111,35 +160,38 @@ const UploadPage = () => {
         <input
           type="file"
           ref={fileInputRef}
-          onChange={handleFileChange}
+          onChange={(e) => {
+            if (e.target.files) handleFileSelection(e.target.files);
+            e.target.value = null;
+          }}
           style={{ display: "none" }}
           accept="video/*"
           multiple
         />
         <div className="upload-header">
-          <h3>Upload a video to analyze</h3>
+          <h3>Upload Video for Post-Event Analysis</h3>
         </div>
+
         <div className="upload-body">
           {filesData.length === 0 ? (
             <div
-              className={`drag-drop-zone ${isDragActive ? "active" : ""}`}
-              onDragEnter={handleDrag}
-              onDragOver={handleDrag}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
+              className="drag-drop-zone"
+              onClick={handleSelectClick}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleFileSelection(e.dataTransfer.files);
+              }}
             >
               <div className="drag-drop-icon">
-                <FiVideo />
+                <FiUploadCloud />
               </div>
-              <p>Drag and drop video file(s) to upload</p>
+              <p>Drag & Drop or Click to Select Video(s)</p>
             </div>
           ) : (
             <div className="file-list-container">
               {filesData.map((data, index) => (
-                <div
-                  key={`${data.file.name}-${index}`}
-                  className="file-list-item"
-                >
+                <div key={`${data.name}-${index}`} className="file-list-item">
                   <div className="thumbnail-container">
                     {data.thumbnailSrc === "loading" && (
                       <div className="thumbnail-loading-spinner"></div>
@@ -148,7 +200,7 @@ const UploadPage = () => {
                       data.thumbnailSrc !== "error" && (
                         <img
                           src={data.thumbnailSrc}
-                          alt={data.file.name}
+                          alt={data.name}
                           className="thumbnail-preview"
                         />
                       )}
@@ -158,10 +210,33 @@ const UploadPage = () => {
                       </div>
                     )}
                   </div>
-                  <span className="file-list-name">{data.file.name}</span>
+                  <div className="file-details">
+                    <span className="file-list-name">{data.name}</span>
+                    <div className="progress-bar-container">
+                      <div
+                        className="progress-bar"
+                        style={{ width: `${data.progress || 0}%` }}
+                      ></div>
+                    </div>
+                    <span className="file-status">
+                      {data.status === "processing"
+                        ? `Analyzing... ${data.progress || 0}%`
+                        : data.status}
+                      {data.status === "complete" &&
+                        !data.incidentId &&
+                        " (No anomaly found)"}
+                    </span>
+                  </div>
+                  <div className="status-icon-container">
+                    <StatusIcon
+                      status={data.status}
+                      incidentId={data.incidentId}
+                    />
+                  </div>
                   <button
                     className="remove-file-btn"
                     onClick={() => handleRemoveFile(index)}
+                    disabled={isWorking}
                   >
                     <FiX />
                   </button>
@@ -170,16 +245,27 @@ const UploadPage = () => {
             </div>
           )}
         </div>
+
         <div className="upload-footer">
-          <button className="page-btn select-btn" onClick={handleSelectClick}>
-            {filesData.length === 0 ? "Select Video Files" : "Add More Files"}
-          </button>
+          {filesData.length > 0 && !isWorking ? (
+            <button className="page-btn select-btn" onClick={handleClearAll}>
+              Clear All
+            </button>
+          ) : (
+            <button
+              className="page-btn select-btn"
+              onClick={handleSelectClick}
+              disabled={isWorking}
+            >
+              Add More
+            </button>
+          )}
           <button
             className="page-btn analyze-btn"
             onClick={handleAnalyze}
-            disabled={filesData.length === 0}
+            disabled={!hasPending || isWorking}
           >
-            Analyze ({filesData.length})
+            Analyze
           </button>
         </div>
       </div>

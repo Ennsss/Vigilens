@@ -50,3 +50,24 @@ class Incident(db.Model):
             'annotated_clip_path': self.annotated_clip_path,
             'thumbnail_path': self.thumbnail_path,
         }
+    
+
+class Task(db.Model):
+    """Represents a video analysis task in the system."""
+    id = db.Column(db.String(36), primary_key=True)
+    status = db.Column(db.String(20), nullable=False, default='pending')
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # --- NEW COLUMN ---
+    progress = db.Column(db.Integer, nullable=False, default=0)
+
+    incident_id = db.Column(db.Integer, db.ForeignKey('incident.id'), nullable=True)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'status': self.status,
+            'created_at': self.created_at.isoformat() + 'Z',
+            'incident_id': self.incident_id,
+            'progress': self.progress # <-- Include progress in the API response
+        }

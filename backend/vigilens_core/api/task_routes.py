@@ -1,0 +1,16 @@
+# backend/vigilens_core/api/task_routes.py
+from flask import Blueprint, jsonify
+from ..database.models import Task
+
+task_bp = Blueprint('task_api', __name__)
+
+@task_bp.route('/task_status/<task_id>', methods=['GET'])
+def get_task_status(task_id):
+    """
+    Checks the database and returns the current status of a given task.
+    """
+    task = Task.query.get(task_id)
+    if not task:
+        return jsonify({"error": "Task not found"}), 404
+    
+    return jsonify(task.to_dict())

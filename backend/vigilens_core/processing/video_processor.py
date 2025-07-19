@@ -3,43 +3,95 @@ import os
 import cv2
 import time
 import shutil
-import subprocess # <-- IMPORT FOR RUNNING COMMANDS
+import subprocess
 from datetime import datetime
-from ..database.models import db, Incident
+from ..database.models import db, Incident, Task
 from .pose_estimator import PoseEstimator
 from .anomaly_detector import AnomalyDetector
 
-# (The top part with model loading and analyze_video is the same)
 try:
     pose_estimator = PoseEstimator()
     anomaly_detector = AnomalyDetector()
 except FileNotFoundError as e:
-    print(f"CRITICAL ERROR: {e}")
-    pose_estimator = None; anomaly_detector = None
-def analyze_video(video_path, app_context):
-    if not pose_estimator: print("Aborting analysis: Model not loaded."); return
-    print(f"Starting REAL analysis for: {video_path}")
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened(): print(f"Error: Could not open video file {video_path}"); return
-    frame_count = 0; fps = cap.get(cv2.CAP_PROP_FPS); anomaly_frame = -1
-    while True:
-        ret, frame = cap.read();
-        if not ret: break
-        frame_count += 1
-        if frame_count % 3 == 0:
-            results = pose_estimator.estimate_pose(frame)
-            keypoints = results.keypoints.xyn.cpu().numpy()[0] if results.keypoints.has_visible else None
-            if anomaly_detector.predict(keypoints):
-                anomaly_frame = frame_count; print(f"Anomaly detected at frame {anomaly_frame}!"); break
-    cap.release()
-    if anomaly_frame != -1:
-        with app_context: save_incident_clips(video_path, anomaly_frame, fps, app_context.app)
-    else: print(f"Analysis complete for {video_path}. No anomalies detected.")
+    print(f"CRITICAL ERROR: {e}"); pose_estimator = None; anomaly_detector = None
 
-# --- THIS IS THE FINAL, WORKING VERSION ---
+def analyze_video(video_path, task_id, app_context):
+    """Analyzes a video, updates progress, and saves clips if an anomaly is found."""
+    with app_context:
+        task = Task.query.get(task_id)
+        if not task:
+            print(f"Task {task_id} not found.")
+            return
+        
+        try:
+            task.status = 'processing'
+            db.session.commit()
+
+            if not pose_estimator:
+                raise Exception("Pose estimation model not loaded.")
+            
+            cap = cv2.VideoCapture(video_path)
+            if not cap.isOpened():
+                raise Exception(f"Could not open video file {video_path}")
+
+            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            frame_count = 0
+            fps = cap.get(cv2.CAP_PROP_FPS) or 30
+            anomaly_frame = -1
+            
+            # --- Main Analysis Loop ---
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break # End of video
+                frame_count += 1
+                
+                # Update progress in the database periodically
+                if frame_count % 15 == 0 and total_frames > 0:
+                    progress = int((frame_count / total_frames) * 100)
+                    task.progress = min(progress, 99) # Cap at 99% until fully complete
+                    db.session.commit()
+
+                # Run AI logic less frequently to save resources
+                if frame_count % 3 == 0:
+                    results = pose_estimator.estimate_pose(frame)
+                    keypoints_data = results.keypoints.xyn.cpu().numpy()
+                    keypoints = keypoints_data[0] if len(keypoints_data) > 0 else None
+                    if keypoints is not None and anomaly_detector.predict(keypoints):
+                        anomaly_frame = frame_count
+                        print(f"Anomaly detected at frame {anomaly_frame}!")
+                        break # Stop analysis, proceed to save clip
+            cap.release()
+            
+            # --- Post-Analysis Processing ---
+            if anomaly_frame != -1:
+                print(f"Task {task_id}: Anomaly found. Now saving clips...")
+                task.progress = 99 # Show user that saving has started
+                db.session.commit()
+                # The save function will create the incident and return it
+                new_incident = save_incident_clips(video_path, anomaly_frame, fps, app_context.app)
+                task.status = 'complete'
+                task.progress = 100
+                task.incident_id = new_incident.id
+                db.session.commit()
+                print(f"Task {task_id} completed successfully with Incident #{new_incident.id}.")
+            else:
+                task.status = 'complete'
+                task.progress = 100
+                task.incident_id = None
+                db.session.commit()
+                print(f"Analysis for task {task_id} complete. No anomalies detected.")
+
+        except Exception as e:
+            print(f"!!! Analysis for task {task_id} FAILED: {e}")
+            task_db = Task.query.get(task_id)
+            if task_db:
+                task_db.status = 'error'
+                task_db.progress = 0
+                db.session.commit()
+
 def save_incident_clips(video_path, anomaly_frame, fps, app):
-    print("Saving incident clips using FFmpeg...")
-    
+    """Saves video clips using temporary image frames and FFmpeg."""
     base_filename = os.path.splitext(os.path.basename(video_path))[0]
     timestamp_str = datetime.now().strftime("%Y%m%d%H%M%S")
     
@@ -52,31 +104,28 @@ def save_incident_clips(video_path, anomaly_frame, fps, app):
     orig_clip_path = os.path.join(processed_folder, orig_clip_fname)
     anno_clip_path = os.path.join(processed_folder, anno_clip_fname)
 
-    # --- 1. Create the Original Clip using a direct copy (fast and reliable) ---
-    shutil.copy(video_path, orig_clip_path)
-
-    # --- 2. Create the Annotated Clip using FFmpeg (robust) ---
-    # Create a temporary directory to store the annotated frames
-    temp_frame_folder = os.path.join(processed_folder, f"temp_{timestamp_str}")
+    temp_frame_folder = os.path.join(processed_folder, f"temp_clip_{timestamp_str}")
     os.makedirs(temp_frame_folder, exist_ok=True)
     
-    print(f"Generating annotated frames in {temp_frame_folder}...")
     cap = cv2.VideoCapture(video_path)
     start_frame = max(0, int(anomaly_frame - (fps * 5)))
-    end_frame = int(anomaly_frame + (fps * 2))
+    end_frame = min(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), int(anomaly_frame + (fps * 2)))
     cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
+    
     current_frame = start_frame
     thumbnail_saved = False
-
+    
     while current_frame <= end_frame:
         ret, frame = cap.read()
         if not ret: break
+        
+        frame_filename_orig = os.path.join(temp_frame_folder, f"orig_{current_frame:06d}.png")
+        cv2.imwrite(frame_filename_orig, frame)
+        
         results = pose_estimator.estimate_pose(frame)
         annotated_frame = results.plot()
-        
-        # Save each frame as a numbered image
-        frame_filename = os.path.join(temp_frame_folder, f"frame_{current_frame:06d}.png")
-        cv2.imwrite(frame_filename, annotated_frame)
+        frame_filename_anno = os.path.join(temp_frame_folder, f"anno_{current_frame:06d}.png")
+        cv2.imwrite(frame_filename_anno, annotated_frame)
         
         if current_frame == anomaly_frame and not thumbnail_saved:
             cv2.imwrite(thumb_path, annotated_frame)
@@ -84,24 +133,19 @@ def save_incident_clips(video_path, anomaly_frame, fps, app):
         current_frame += 1
     cap.release()
     
-    # --- 3. Use FFmpeg to stitch the frames into a video ---
-    print("Stitching frames into video with FFmpeg...")
-    ffmpeg_command = [
-        'ffmpeg',
-        '-y',  # Overwrite output file if it exists
-        '-framerate', str(fps),
-        '-i', os.path.join(temp_frame_folder, 'frame_%06d.png'),
-        '-c:v', 'libx264',  # The standard H.264 codec
-        '-pix_fmt', 'yuv420p', # Pixel format for wide compatibility
-        anno_clip_path
-    ]
-    subprocess.run(ffmpeg_command, check=True, capture_output=True, text=True)
-
-    # --- 4. Clean up the temporary frames ---
-    print("Cleaning up temporary frames...")
-    shutil.rmtree(temp_frame_folder)
+    try:
+        # Use absolute paths for input to be safe
+        input_pattern_orig = os.path.join(temp_frame_folder, 'orig_%06d.png')
+        input_pattern_anno = os.path.join(temp_frame_folder, 'anno_%06d.png')
+        
+        orig_cmd = ['ffmpeg', '-y', '-framerate', str(fps), '-i', input_pattern_orig, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', orig_clip_path]
+        subprocess.run(orig_cmd, check=True, capture_output=True, text=True)
+        
+        anno_cmd = ['ffmpeg', '-y', '-framerate', str(fps), '-i', input_pattern_anno, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', anno_clip_path]
+        subprocess.run(anno_cmd, check=True, capture_output=True, text=True)
+    finally:
+        shutil.rmtree(temp_frame_folder)
     
-    # --- 5. Add the new incident to the database ---
     new_incident = Incident(
         timestamp=datetime.utcnow(),
         camera_id="CAM-02-UPLOADED",
@@ -112,4 +156,4 @@ def save_incident_clips(video_path, anomaly_frame, fps, app):
     )
     db.session.add(new_incident)
     db.session.commit()
-    print(f"Successfully saved clips and added Incident #{new_incident.id} to the database.")
+    return new_incident

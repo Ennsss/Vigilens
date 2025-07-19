@@ -1,6 +1,14 @@
 [
   {
-    "id": "LAPTOP-WEBCAM",
+    "id": "CCTV-1",
+    "rtsp_url": "0"
+  },
+  {
+    "id": "test2",
+    "rtsp_url": "0"
+  },
+  {
+    "id": "test3",
     "rtsp_url": "0"
   }
 ]

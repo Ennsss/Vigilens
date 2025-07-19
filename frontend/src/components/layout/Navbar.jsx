@@ -2,9 +2,7 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import "./Navbar.css";
-
-// Import the necessary icons, including FiVideo
-import { FiCamera, FiHome, FiUpload, FiVideo } from "react-icons/fi";
+import { FiCamera, FiHome, FiUpload, FiVideo, FiList } from "react-icons/fi"; // Added FiList
 
 const Navbar = () => {
   return (
@@ -15,26 +13,26 @@ const Navbar = () => {
         </div>
         <h1 className="navbar-title">VigiLens</h1>
       </div>
-
       <ul className="nav-list">
         <li>
-          {/* Link to the Dashboard */}
           <NavLink to="/" className="nav-link" end>
             <FiHome className="nav-icon" />
             <span className="nav-text">Dashboard</span>
           </NavLink>
         </li>
-
-        {/* --- THIS IS THE CORRECTED PART --- */}
-        {/* Link to the new Live Cameras page */}
+        {/* --- NEW LINK FOR INCIDENT VIEW --- */}
+        <li>
+          <NavLink to="/incidents" className="nav-link">
+            <FiList className="nav-icon" />
+            <span className="nav-text">Incident View</span>
+          </NavLink>
+        </li>
         <li>
           <NavLink to="/cameras" className="nav-link">
             <FiVideo className="nav-icon" />
             <span className="nav-text">Live Cameras</span>
           </NavLink>
         </li>
-
-        {/* Link to the Upload page */}
         <li>
           <NavLink to="/upload" className="nav-link">
             <FiUpload className="nav-icon" />
