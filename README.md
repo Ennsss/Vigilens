@@ -87,6 +87,7 @@ cd frontend
 
 # Install all required Node.js packages
 npm install
+npm install axios react-router-dom @mui/material @emotion/react @emotion/styled react-player
 ```
 
 ### 4. Configure Cameras
