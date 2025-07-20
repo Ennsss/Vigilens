@@ -34,7 +34,10 @@ def save_live_incident(frames_buffer, anomaly_frame_index, fps, camera_id):
     anno_clip_path = os.path.join(processed_folder, anno_clip_fname)
     # --- END OF FIX ---
 
-    temp_frame_folder = os.path.join(processed_folder, f"temp_clip_{timestamp_str}")
+    # Create unique temp directory using UUID to avoid collisions
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
+    temp_frame_folder = os.path.join(processed_folder, f"temp_clip_{timestamp_str}_{unique_id}")
     os.makedirs(temp_frame_folder, exist_ok=True)
     
     print(f"[{camera_id}-SAVER] Writing temporary frames...")
@@ -46,13 +49,40 @@ def save_live_incident(frames_buffer, anomaly_frame_index, fps, camera_id):
             cv2.imwrite(thumb_path, annotated_frame)
     
     print(f"[{camera_id}-SAVER] Stitching clips with FFmpeg...")
+    
+    success = False
     try:
-        orig_cmd = ['ffmpeg', '-y', '-framerate', str(fps), '-i', os.path.join(temp_frame_folder, 'orig_%06d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', orig_clip_path]
-        subprocess.run(orig_cmd, check=True, capture_output=True, text=True)
-        anno_cmd = ['ffmpeg', '-y', '-framerate', str(fps), '-i', os.path.join(temp_frame_folder, 'anno_%06d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', anno_clip_path]
-        subprocess.run(anno_cmd, check=True, capture_output=True, text=True)
+        # Verify frames exist before running FFmpeg
+        frame_files = [f for f in os.listdir(temp_frame_folder) if f.startswith('orig_') and f.endswith('.png')]
+        if not frame_files:
+            raise Exception("No frame files found for FFmpeg processing")
+        
+        print(f"[{camera_id}-SAVER] Found {len(frame_files)} frames to process with FFmpeg")
+        
+        # Run original clip creation
+        orig_cmd = ['ffmpeg', '-y', '-start_number', '0', '-framerate', str(fps), '-i', os.path.join(temp_frame_folder, 'orig_%06d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', orig_clip_path]
+        print(f"[{camera_id}-SAVER] Running FFmpeg command: {' '.join(orig_cmd)}")
+        result = subprocess.run(orig_cmd, check=True, capture_output=True, text=True)
+        
+        # Run annotated clip creation
+        anno_cmd = ['ffmpeg', '-y', '-start_number', '0', '-framerate', str(fps), '-i', os.path.join(temp_frame_folder, 'anno_%06d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', anno_clip_path]
+        print(f"[{camera_id}-SAVER] Running FFmpeg command: {' '.join(anno_cmd)}")
+        result = subprocess.run(anno_cmd, check=True, capture_output=True, text=True)
+        
+        success = True
+        print(f"[{camera_id}-SAVER] FFmpeg processing completed successfully")
+        
+    except subprocess.CalledProcessError as e:
+        print(f"[{camera_id}-SAVER] FFmpeg command failed with exit code {e.returncode}")
+        print(f"[{camera_id}-SAVER] Command: {' '.join(e.cmd)}")
+        print(f"[{camera_id}-SAVER] STDOUT: {e.stdout}")
+        print(f"[{camera_id}-SAVER] STDERR: {e.stderr}")
+        shutil.rmtree(temp_frame_folder)
+        return
     except Exception as e:
-        print(f"[{camera_id}-SAVER] FFmpeg command failed! Error: {e}"); shutil.rmtree(temp_frame_folder); return
+        print(f"[{camera_id}-SAVER] Error during video processing: {e}")
+        shutil.rmtree(temp_frame_folder)
+        return
 
     print(f"[{camera_id}-SAVER] Cleaning up temporary frames...")
     shutil.rmtree(temp_frame_folder)

@@ -104,7 +104,10 @@ def save_incident_clips(video_path, anomaly_frame, fps, app):
     orig_clip_path = os.path.join(processed_folder, orig_clip_fname)
     anno_clip_path = os.path.join(processed_folder, anno_clip_fname)
 
-    temp_frame_folder = os.path.join(processed_folder, f"temp_clip_{timestamp_str}")
+    # Create unique temp directory using microseconds and process ID to avoid collisions
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
+    temp_frame_folder = os.path.join(processed_folder, f"temp_clip_{timestamp_str}_{unique_id}")
     os.makedirs(temp_frame_folder, exist_ok=True)
     
     cap = cv2.VideoCapture(video_path)
@@ -113,38 +116,70 @@ def save_incident_clips(video_path, anomaly_frame, fps, app):
     cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
     
     current_frame = start_frame
+    frame_index = 0  # Sequential index for FFmpeg
     thumbnail_saved = False
     
     while current_frame <= end_frame:
         ret, frame = cap.read()
         if not ret: break
         
-        frame_filename_orig = os.path.join(temp_frame_folder, f"orig_{current_frame:06d}.png")
+        # Use sequential frame numbering for FFmpeg compatibility
+        frame_filename_orig = os.path.join(temp_frame_folder, f"orig_{frame_index:06d}.png")
         cv2.imwrite(frame_filename_orig, frame)
         
         results = pose_estimator.estimate_pose(frame)
         annotated_frame = results.plot()
-        frame_filename_anno = os.path.join(temp_frame_folder, f"anno_{current_frame:06d}.png")
+        frame_filename_anno = os.path.join(temp_frame_folder, f"anno_{frame_index:06d}.png")
         cv2.imwrite(frame_filename_anno, annotated_frame)
         
         if current_frame == anomaly_frame and not thumbnail_saved:
             cv2.imwrite(thumb_path, annotated_frame)
             thumbnail_saved = True
         current_frame += 1
+        frame_index += 1
     cap.release()
     
+    
+    success = False
     try:
+        # Verify frames exist before running FFmpeg
+        frame_files = [f for f in os.listdir(temp_frame_folder) if f.startswith('orig_') and f.endswith('.png')]
+        if not frame_files:
+            raise Exception("No frame files found for FFmpeg processing")
+        
+        print(f"Found {len(frame_files)} frames to process with FFmpeg")
+        
         # Use absolute paths for input to be safe
         input_pattern_orig = os.path.join(temp_frame_folder, 'orig_%06d.png')
         input_pattern_anno = os.path.join(temp_frame_folder, 'anno_%06d.png')
         
-        orig_cmd = ['ffmpeg', '-y', '-framerate', str(fps), '-i', input_pattern_orig, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', orig_clip_path]
-        subprocess.run(orig_cmd, check=True, capture_output=True, text=True)
+        # Run original clip creation
+        orig_cmd = ['ffmpeg', '-y', '-start_number', '0', '-framerate', str(fps), '-i', input_pattern_orig, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', orig_clip_path]
+        print(f"Running FFmpeg command: {' '.join(orig_cmd)}")
+        result = subprocess.run(orig_cmd, check=True, capture_output=True, text=True)
         
-        anno_cmd = ['ffmpeg', '-y', '-framerate', str(fps), '-i', input_pattern_anno, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', anno_clip_path]
-        subprocess.run(anno_cmd, check=True, capture_output=True, text=True)
+        # Run annotated clip creation  
+        anno_cmd = ['ffmpeg', '-y', '-start_number', '0', '-framerate', str(fps), '-i', input_pattern_anno, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', anno_clip_path]
+        print(f"Running FFmpeg command: {' '.join(anno_cmd)}")
+        result = subprocess.run(anno_cmd, check=True, capture_output=True, text=True)
+        
+        success = True
+        print("FFmpeg processing completed successfully")
+        
+    except subprocess.CalledProcessError as e:
+        print(f"FFmpeg command failed with exit code {e.returncode}")
+        print(f"Command: {' '.join(e.cmd)}")
+        print(f"STDOUT: {e.stdout}")
+        print(f"STDERR: {e.stderr}")
+        raise Exception(f"FFmpeg processing failed: {e.stderr}")
+    except Exception as e:
+        print(f"Error during video processing: {e}")
+        raise
     finally:
-        shutil.rmtree(temp_frame_folder)
+        # Only clean up if we're done (whether success or failure)
+        if os.path.exists(temp_frame_folder):
+            print(f"Cleaning up temporary directory: {temp_frame_folder}")
+            shutil.rmtree(temp_frame_folder)
     
     new_incident = Incident(
         timestamp=datetime.utcnow(),
