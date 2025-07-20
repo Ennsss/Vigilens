@@ -1,0 +1,34 @@
+/* frontend/src/components/dashboard/IncidentListItem.css */
+.incident-list-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #a7a7b1;
+  background-color: #2a2a3a;
+  border: 1px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease;
+  cursor: pointer;
+}
+
+.incident-list-item:hover {
+  background-color: #3a3a4a;
+  border-color: #4a4aff;
+  color: #e0e0e0;
+}
+
+.item-icon {
+  font-size: 1.2rem;
+  margin-right: 1rem;
+  flex-shrink: 0;
+}
+
+.item-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

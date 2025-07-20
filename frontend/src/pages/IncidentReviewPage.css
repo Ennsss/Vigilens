@@ -1,33 +1,42 @@
 /* frontend/src/pages/IncidentReviewPage.css */
 .review-page {
-  padding: 2rem 3rem;
-  color: #e0e0e0;
+  padding: 1rem 2rem;
+  max-width: 1600px;
+  margin: 0 auto;
 }
 
 .review-title {
   font-size: 2.5rem;
-  margin-bottom: 2rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: #e0e0e0;
 }
 
 .details-card {
-  background-color: #2a2a3a;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 3rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 1rem;
+  background-color: #2c2f48;
+  padding: 1rem;
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .details-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.95rem;
-  background-color: rgba(0, 0, 0, 0.2);
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
+  background-color: #3e4162;
+  padding: 8px 16px;
+  border-radius: 20px;
+  color: #c7c9d1;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.details-item svg {
+  font-size: 1.1rem;
 }
 
 .video-grid {
@@ -37,41 +46,59 @@
 }
 
 .video-container {
-  background-color: #1c1c1c;
-  padding: 1rem;
+  background-color: #1c1f36;
   border-radius: 12px;
+  padding: 1.5rem;
+  overflow: hidden;
 }
 
 .video-container h3 {
   margin-top: 0;
   margin-bottom: 1rem;
   font-weight: 500;
+  font-size: 1.2rem;
+  color: #e0e0e0;
+}
+
+.video-container video {
+  width: 100%;
+  border-radius: 6px;
+  background-color: #000;
 }
 
 .video-placeholder {
   width: 100%;
   aspect-ratio: 16 / 9;
-  background-color: #000;
   display: flex;
   align-items: center;
   justify-content: center;
+  background-color: #000;
   color: #a7a7b1;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .status-message {
-  padding: 2rem;
   font-size: 1.2rem;
   text-align: center;
+  padding: 4rem;
+  color: #a7a7b1;
 }
 
 .status-message.error {
-  color: #ff5252;
+  color: #ff6b6b;
 }
 
-/* Responsive adjustments */
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .video-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .review-page {
+    padding: 1rem;
+  }
+  .review-title {
+    font-size: 1.8rem;
   }
 }

@@ -1,0 +1,36 @@
+/* frontend/src/components/dashboard/Pagination.css */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 2rem; /* Add some space above the pagination */
+}
+.pagination-btn {
+  background-color: #2a2a3a;
+  color: #e0e0e0;
+  border: 1px solid #3a3a4a;
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.pagination-btn:hover:not(:disabled) {
+  background-color: #3a3a4a;
+}
+.pagination-btn.active {
+  background-color: #4a4aff;
+  border-color: #4a4aff;
+  color: white;
+}
+.pagination-btn:disabled {
+  background-color: #212130;
+  color: #5a5a6a;
+  cursor: not-allowed;
+  border-color: #2a2a3a;
+}
+.pagination-ellipsis {
+  color: #a7a7b1;
+  padding: 0 0.5rem;
+}
