@@ -8,7 +8,6 @@ const IncidentCard = ({ id, timestamp, cameraName, imageUrl }) => {
   return (
     <Link to={`/incident/${id}`} className="incident-card-link">
       <div className="incident-image-placeholder">
-        {/* This check prevents a crash if imageUrl is missing */}
         {imageUrl ? (
           <img
             src={imageUrl}

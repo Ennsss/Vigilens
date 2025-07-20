@@ -1,77 +1,113 @@
 /* frontend/src/pages/IncidentReviewPage.css */
+
 .review-page {
-  padding: 2rem 3rem;
-  color: #e0e0e0;
+  padding: 1rem 2rem;
+  max-width: 1600px;
+  margin: 0 auto;
 }
 
 .review-title {
   font-size: 2.5rem;
-  margin-bottom: 2rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: #e0e0e0;
 }
 
+/* The dark bar holding the incident details */
 .details-card {
-  background-color: #2a2a3a;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 3rem;
   display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex-wrap: wrap; /* Allows items to wrap on smaller screens */
+  gap: 1rem;
+  background-color: #2c2f48; /* Dark blue-gray background */
+  padding: 1rem;
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
+/* Each individual "pill" of information */
 .details-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.95rem;
-  background-color: rgba(0, 0, 0, 0.2);
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
+  background-color: #3e4162; /* Slightly lighter pill background */
+  padding: 8px 16px;
+  border-radius: 20px; /* Creates the pill shape */
+  color: #c7c9d1;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
+.details-item svg {
+  font-size: 1.1rem;
+}
+
+/* The grid container for the two video players */
 .video-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr; /* Two equal columns */
   gap: 2rem;
 }
 
+/* The container for each video and its title */
 .video-container {
-  background-color: #1c1c1c;
-  padding: 1rem;
+  background-color: #1c1f36; /* Even darker background for video cards */
   border-radius: 12px;
+  padding: 1.5rem;
+  overflow: hidden; /* Ensures video corners are clipped by the border-radius */
 }
 
 .video-container h3 {
   margin-top: 0;
   margin-bottom: 1rem;
   font-weight: 500;
+  font-size: 1.2rem;
+  color: #e0e0e0;
 }
 
+/* The video element itself */
+.video-container video {
+  width: 100%;
+  border-radius: 6px;
+  background-color: #000; /* Black background for while video loads */
+}
+
+/* Placeholder for when video URL is not yet available */
 .video-placeholder {
   width: 100%;
   aspect-ratio: 16 / 9;
-  background-color: #000;
   display: flex;
   align-items: center;
   justify-content: center;
+  background-color: #000;
   color: #a7a7b1;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
+/* Loading/Error message styles */
 .status-message {
-  padding: 2rem;
   font-size: 1.2rem;
   text-align: center;
+  padding: 4rem;
+  color: #a7a7b1;
 }
 
 .status-message.error {
-  color: #ff5252;
+  color: #ff6b6b;
 }
 
-/* Responsive adjustments */
-@media (max-width: 900px) {
+/* Responsive design for smaller screens */
+@media (max-width: 1200px) {
   .video-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr; /* Stack videos vertically */
+  }
+}
+
+@media (max-width: 768px) {
+  .review-page {
+    padding: 1rem;
+  }
+  .review-title {
+    font-size: 1.8rem;
   }
 }

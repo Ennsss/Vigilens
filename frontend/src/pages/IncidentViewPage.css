@@ -1,0 +1,206 @@
+/* frontend/src/pages/IncidentViewPage.css */
+
+/* --- PAGE & HEADER LAYOUT --- */
+.incident-review-page {
+  padding: 2rem;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  width: 100%;
+  max-width: 1200px;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+h1 {
+  font-size: 2rem;
+  color: #e0e0e0;
+  margin-right: auto;
+}
+
+.controls-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.control-btn {
+  background-color: #2a2a3a;
+  color: #a7a7b1;
+  border: 1px solid #3a3a4a;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  transition: background-color 0.2s;
+  white-space: nowrap; /* Prevents text from wrapping on the button */
+}
+
+.control-btn:hover {
+  background-color: #3a3a4a;
+}
+
+.search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  color: #a7a7b1;
+}
+
+.search-input {
+  background-color: #2a2a3a;
+  border: 1px solid #3a3a4a;
+  border-radius: 8px;
+  padding: 9px 10px 9px 36px;
+  color: #e0e0e0;
+  width: 200px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.search-input:focus {
+  border-color: #4a4aff;
+}
+
+
+/* --- GRID & LIST CONTAINER STYLES --- */
+.incidents-grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1200px;
+  margin-bottom: 2rem;
+}
+
+.incidents-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 900px;
+  margin-bottom: 2rem;
+}
+
+
+/* --- CUSTOM STYLES FOR REACT-DATEPICKER (DARK THEME) --- */
+
+.date-picker-wrapper {
+  flex-shrink: 0;
+}
+
+.date-picker-input {
+  background-color: #2a2a3a;
+  border: 1px solid #3a3a4a;
+  border-radius: 8px;
+  padding: 9px 16px;
+  color: #e0e0e0;
+  width: 250px;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s;
+  cursor: pointer;
+}
+
+.date-picker-input:focus {
+  border-color: #4a4aff;
+}
+
+.react-datepicker-popper {
+  z-index: 10;
+}
+
+.react-datepicker {
+  font-family: inherit;
+  background-color: #2a2a3a;
+  border: 1px solid #4a4a6a;
+  color: #e0e0e0;
+  border-radius: 8px;
+}
+
+.react-datepicker__triangle {
+  display: none;
+}
+
+.react-datepicker__header {
+  background-color: #2a2a3a;
+  border-bottom: 1px solid #4a4a6a;
+}
+
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker__year-read-view--down-arrow,
+.react-datepicker__month-read-view--down-arrow,
+.react-datepicker__month-year-read-view--down-arrow {
+  color: #e0e0e0;
+  font-weight: bold;
+}
+
+.react-datepicker__navigation-arrow::before {
+  border-color: #e0e0e0;
+}
+
+.react-datepicker__day-name {
+  color: #a7a7b1;
+}
+
+.react-datepicker__day {
+  color: #e0e0e0;
+}
+
+.react-datepicker__day:hover {
+  background-color: #3a3a4a;
+}
+
+.react-datepicker__day--disabled {
+  color: #5a5a6a;
+}
+
+.react-datepicker__day--outside-month {
+  color: #5a5a6a;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--in-range,
+.react-datepicker__day--in-selecting-range,
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {
+  background-color: #4a4aff;
+  color: white;
+  font-weight: bold;
+}
+
+.react-datepicker__time-container {
+  border-left: 1px solid #4a4a6a;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {
+  background-color: #2a2a3a;
+}
+
+.react-datepicker__time-list-item:hover {
+  background-color: #3a3a4a !important;
+}
+
+.react-datepicker__input-container .react-datepicker__close-icon::after {
+  background-color: #4a4aff;
+  color: #e0e0e0;
+}

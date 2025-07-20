@@ -6,15 +6,13 @@
   --button-green: #1db954;
 }
 
-/* --- THIS IS THE KEY FIX --- */
-/* The main card element is now a link (<a> tag), not a button */
 .incident-card-link {
   background-color: var(--card-bg);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-  display: flex; /* This enables the horizontal layout */
+  display: flex;
   flex-direction: row;
   align-items: stretch;
   border: 1px solid transparent;
@@ -22,7 +20,7 @@
   text-align: left;
   padding: 0;
   cursor: pointer;
-  text-decoration: none; /* Remove underline from the link */
+  text-decoration: none;
 }
 
 .incident-card-link:hover {
@@ -32,7 +30,8 @@
 }
 
 .incident-image-placeholder {
-  width: 200px; /* Fixed width for the image container */
+  /* Adjusted width slightly for better proportion in a grid */
+  width: 150px; 
   height: auto;
   flex-shrink: 0;
   background-color: #1c1c1c;
@@ -40,6 +39,9 @@
   align-items: center;
   justify-content: center;
   color: var(--card-subtext);
+  font-size: 0.9rem;
+  padding: 1rem;
+  text-align: center;
 }
 
 .incident-image {
@@ -50,15 +52,15 @@
 
 .incident-content {
   padding: 20px;
-  flex-grow: 1; /* Allows this part to take up remaining space */
+  flex-grow: 1;
   display: flex;
-  flex-direction: column; /* Stacks content vertically inside this box */
+  flex-direction: column;
 }
 
 .incident-content h3 {
   margin-top: 0;
   margin-bottom: 16px;
-  font-size: 1.5rem;
+  font-size: 1.2rem; /* Slightly smaller for a more compact card */
   color: var(--card-text);
 }
 
@@ -80,11 +82,11 @@
   color: white;
   border: none;
   border-radius: 8px;
-  padding: 12px 20px;
+  padding: 10px 16px; /* Slightly smaller button */
   font-weight: bold;
-  font-size: 0.9rem;
+  font-size: 0.8rem; /* Slightly smaller font */
   transition: background-color 0.2s ease;
-  margin-top: auto; /* Pushes button to the bottom */
-  width: fit-content; /* Makes button only as wide as its content */
-  align-self: flex-start; /* Aligns to the left */
+  margin-top: auto;
+  width: fit-content;
+  align-self: flex-start;
 }

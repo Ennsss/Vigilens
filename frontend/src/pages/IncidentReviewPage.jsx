@@ -2,12 +2,11 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { getIncidentById } from "../services/api";
-import { BsClock, BsCameraVideo, BsQuestionCircle } from "react-icons/bs"; // Using react-icons
-import "./IncidentReviewPage.css"; // We will create this CSS file next
+import { BsClock, BsCameraVideo, BsQuestionCircle } from "react-icons/bs";
+import "./IncidentReviewPage.css";
 
-// A simple, native video player component
 const SimpleVideoPlayer = ({ url }) => {
-  if (!url) return <div className="video-placeholder">Loading...</div>;
+  if (!url) return <div className="video-placeholder">Video Not Available</div>;
   return (
     <video controls width="100%" autoPlay muted playsInline key={url}>
       <source src={url} type="video/mp4" />
@@ -17,7 +16,7 @@ const SimpleVideoPlayer = ({ url }) => {
 };
 
 function IncidentReviewPage() {
-  const { id } = useParams(); // Gets the ':id' from the URL
+  const { id } = useParams();
   const [incident, setIncident] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
