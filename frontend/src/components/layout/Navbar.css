@@ -22,13 +22,44 @@
   /* --- THIS IS THE KEY FIX --- */
   /* This prevents the sidebar from shrinking when the window is resized */
   flex-shrink: 0;
+  transition: width 0.3s ease;
+}
+
+.navbar.collapsed {
+  width: 80px;
 }
 
 .navbar-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   margin-bottom: 40px;
   padding: 0 10px;
+}
+
+.navbar.collapsed .navbar-header {
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.navbar-toggle {
+  background: none;
+  border: none;
+  color: var(--sidebar-text);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-toggle:hover {
+  background-color: var(--hover-bg);
+  color: var(--active-text);
 }
 
 .navbar-logo {
@@ -42,12 +73,25 @@
   margin-right: 15px;
   font-size: 24px;
   color: white;
+  flex-shrink: 0;
+}
+
+.navbar.collapsed .navbar-logo {
+  margin-right: 0;
 }
 
 .navbar-title {
   font-size: 20px;
   font-weight: 600;
   color: var(--sidebar-header-text);
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.3s ease;
+}
+
+.navbar.collapsed .navbar-title {
+  opacity: 0;
+  width: 0;
 }
 
 .nav-list {
@@ -69,6 +113,12 @@
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
   font-weight: 500;
   background-color: transparent;
+  position: relative;
+}
+
+.navbar.collapsed .nav-link {
+  padding: 12px;
+  justify-content: center;
 }
 
 .nav-link:not(.active):hover {
@@ -84,8 +134,108 @@
 .nav-icon {
   margin-right: 15px;
   font-size: 20px;
+  flex-shrink: 0;
+}
+
+.navbar.collapsed .nav-icon {
+  margin-right: 0;
 }
 
 .nav-text {
   font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.3s ease;
+}
+
+.navbar.collapsed .nav-text {
+  opacity: 0;
+  width: 0;
+}
+
+/* Mobile responsiveness */
+.navbar-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .navbar-overlay {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+  }
+
+  .navbar {
+    width: 60px;
+  }
+
+  .navbar:not(.collapsed) {
+    width: 250px;
+    position: fixed;
+    z-index: 1001;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .navbar-header {
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .navbar:not(.collapsed) .navbar-header {
+    justify-content: space-between;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .navbar-logo {
+    margin-right: 0;
+  }
+
+  .navbar:not(.collapsed) .navbar-logo {
+    margin-right: 15px;
+  }
+
+  .nav-link {
+    padding: 12px;
+    justify-content: center;
+  }
+
+  .navbar:not(.collapsed) .nav-link {
+    padding: 12px 20px;
+    justify-content: flex-start;
+  }
+
+  .nav-icon {
+    margin-right: 0;
+  }
+
+  .navbar:not(.collapsed) .nav-icon {
+    margin-right: 15px;
+  }
+
+  .nav-text {
+    opacity: 0;
+    width: 0;
+  }
+
+  .navbar:not(.collapsed) .nav-text {
+    opacity: 1;
+    width: auto;
+  }
+
+  .navbar-title {
+    opacity: 0;
+    width: 0;
+  }
+
+  .navbar:not(.collapsed) .navbar-title {
+    opacity: 1;
+    width: auto;
+  }
 }

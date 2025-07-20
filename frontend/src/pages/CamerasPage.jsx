@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { getCameras, updateCameras } from "../services/api";
 import "./CamerasPage.css";
-import { FiTrash2, FiPlus } from "react-icons/fi";
+import { FiTrash2, FiPlus, FiSettings, FiX } from "react-icons/fi";
 
 const STREAM_BASE_URL = "http://127.0.0.1:8080/stream";
 
@@ -11,6 +11,7 @@ const CamerasPage = () => {
   const [newCamId, setNewCamId] = useState("");
   const [newCamUrl, setNewCamUrl] = useState("");
   const [error, setError] = useState("");
+  const [showManagement, setShowManagement] = useState(false);
 
   const fetchCameras = async () => {
     try {
@@ -56,50 +57,82 @@ const CamerasPage = () => {
 
   return (
     <div className="cameras-page">
-      <div className="management-section">
-        <h1 className="cameras-title">Camera Management</h1>
-        <p className="restart-notice">
-          Note: After adding or removing cameras, you must restart the backend
-          for changes to take effect.
-        </p>
-        <form onSubmit={handleAddCamera} className="camera-form">
-          <input
-            type="text"
-            placeholder="New Camera ID (e.g., CCTV-2)"
-            value={newCamId}
-            onChange={(e) => setNewCamId(e.target.value)}
-            className="camera-input"
-          />
-          <input
-            type="text"
-            placeholder="RTSP URL (or '0' for webcam)"
-            value={newCamUrl}
-            onChange={(e) => setNewCamUrl(e.target.value)}
-            className="camera-input"
-          />
-          <button type="submit" className="add-button">
-            <FiPlus /> Add Camera
-          </button>
-        </form>
-        {error && <p className="error-message">{error}</p>}
-        <div className="camera-list">
-          {cameras.map((cam) => (
-            <div key={cam.id} className="camera-list-item">
-              <div className="camera-info">
-                <strong>ID:</strong> {cam.id} <br />
-                <strong>URL:</strong> {cam.rtsp_url}
-              </div>
-              <button
-                onClick={() => handleRemoveCamera(cam.id)}
-                className="remove-button"
-              >
-                <FiTrash2 />
-              </button>
-            </div>
-          ))}
-        </div>
+      {/* Enhanced Floating Action Button */}
+      <div className="fab-container">
+        <button
+          className="fab"
+          onClick={() => setShowManagement(true)}
+          title="Manage Cameras"
+        >
+          <FiSettings className="fab-icon" />
+          <span className="fab-text">Manage</span>
+        </button>
       </div>
 
+      {/* Management Modal */}
+      {showManagement && (
+        <div className="modal-overlay" onClick={() => setShowManagement(false)}>
+          <div
+            className="management-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h1 className="modal-title">Camera Management</h1>
+              <button
+                className="close-button"
+                onClick={() => setShowManagement(false)}
+              >
+                <FiX />
+              </button>
+            </div>
+
+            <div className="modal-content">
+              <p className="restart-notice">
+                Note: After adding or removing cameras, you must restart the
+                backend for changes to take effect.
+              </p>
+              <form onSubmit={handleAddCamera} className="camera-form">
+                <input
+                  type="text"
+                  placeholder="New Camera ID (e.g., CCTV-2)"
+                  value={newCamId}
+                  onChange={(e) => setNewCamId(e.target.value)}
+                  className="camera-input"
+                />
+                <input
+                  type="text"
+                  placeholder="RTSP URL (or '0' for webcam)"
+                  value={newCamUrl}
+                  onChange={(e) => setNewCamUrl(e.target.value)}
+                  className="camera-input"
+                />
+                <button type="submit" className="add-button">
+                  <FiPlus /> Add Camera
+                </button>
+              </form>
+              {error && <p className="error-message">{error}</p>}
+              <div className="camera-list">
+                {cameras.map((cam) => (
+                  <div key={cam.id} className="camera-list-item">
+                    <div className="camera-info">
+                      <strong>ID:</strong> {cam.id} <br />
+                      <strong>URL:</strong> {cam.rtsp_url}
+                    </div>
+                    <button
+                      onClick={() => handleRemoveCamera(cam.id)}
+                      className="remove-button"
+                    >
+                      <FiTrash2 />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Feeds Section */}
       <div className="feed-section">
         <h2>Live Feeds</h2>
         <div className="feed-grid">
