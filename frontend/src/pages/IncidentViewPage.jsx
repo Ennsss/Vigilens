@@ -1,5 +1,5 @@
 // frontend/src/pages/IncidentViewPage.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   FiSearch,
   FiList,
@@ -23,7 +23,7 @@ const IncidentViewPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [dateRange, setDateRange] = useState([null, null]);
   const [sortOrder, setSortOrder] = useState("desc");
-  const [searchTerm, setSearchTerm] = useState(""); // State for search input
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [startDate, endDate] = dateRange;
   const incidentsPerPage = viewMode === "grid" ? 9 : 10;
@@ -35,7 +35,7 @@ const IncidentViewPage = () => {
         const response = await getIncidents();
         setAllIncidents(response.data || []);
       } catch (err) {
-        setError("Failed to fetch incidents.");
+        setError("Failed to fetch incidents. Is the backend server running?");
         console.error(err);
       } finally {
         setLoading(false);
@@ -44,39 +44,35 @@ const IncidentViewPage = () => {
     fetchIncidents();
   }, []);
 
-  // Reset pagination when filters change
+  const processedIncidents = useMemo(() => {
+    return allIncidents
+      .filter((incident) => {
+        if (!startDate || !endDate) return true;
+        const incidentDate = new Date(incident.timestamp);
+        return incidentDate >= startDate && incidentDate <= endDate;
+      })
+      .filter((incident) => {
+        const searchLower = searchTerm.toLowerCase();
+        if (!searchLower) return true;
+        return (
+          incident.id.toString().includes(searchLower) ||
+          incident.camera_id.toLowerCase().includes(searchLower) ||
+          new Date(incident.timestamp)
+            .toLocaleString()
+            .toLowerCase()
+            .includes(searchLower)
+        );
+      })
+      .sort((a, b) => {
+        const dateA = new Date(a.timestamp);
+        const dateB = new Date(b.timestamp);
+        return sortOrder === "desc" ? dateB - dateA : dateA - dateB;
+      });
+  }, [allIncidents, dateRange, searchTerm, sortOrder]);
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [viewMode, dateRange, sortOrder, searchTerm]);
-
-  const toggleViewMode = () =>
-    setViewMode((m) => (m === "grid" ? "list" : "grid"));
-  const toggleSortOrder = () =>
-    setSortOrder((o) => (o === "desc" ? "asc" : "desc"));
-
-  // Chain of processing: filter by date -> filter by search -> sort
-  const processedIncidents = allIncidents
-    .filter((incident) => {
-      if (!startDate || !endDate) return true;
-      const incidentDate = new Date(incident.timestamp);
-      // Set end date to the end of the day for inclusive filtering
-      const endOfDay = new Date(endDate);
-      endOfDay.setHours(23, 59, 59, 999);
-      return incidentDate >= startDate && incidentDate <= endOfDay;
-    })
-    .filter((incident) => {
-      const searchLower = searchTerm.toLowerCase();
-      if (!searchLower) return true;
-      return (
-        incident.id.toString().includes(searchLower) ||
-        incident.camera_id.toLowerCase().includes(searchLower)
-      );
-    })
-    .sort((a, b) => {
-      const dateA = new Date(a.timestamp);
-      const dateB = new Date(b.timestamp);
-      return sortOrder === "desc" ? dateB - dateA : dateA - dateB;
-    });
+  }, [viewMode, processedIncidents]);
 
   const totalPages = Math.ceil(processedIncidents.length / incidentsPerPage);
   const currentIncidents = processedIncidents.slice(
@@ -89,26 +85,50 @@ const IncidentViewPage = () => {
       <header className="page-header">
         <h1>Incident Review</h1>
         <div className="controls-container">
-          <button onClick={toggleViewMode} className="control-btn">
+          <button
+            onClick={() => setViewMode((m) => (m === "grid" ? "list" : "grid"))}
+            className="control-btn"
+          >
             {viewMode === "grid" ? <FiList /> : <FiGrid />}
             <span>View</span>
           </button>
 
           <div className="date-picker-wrapper">
-            <DatePicker
-              selectsRange={true}
-              startDate={startDate}
-              endDate={endDate}
-              onChange={(update) => setDateRange(update)}
-              isClearable={true}
-              showTimeSelect
-              dateFormat="yyyy-MM-dd h:mm aa"
-              placeholderText="Filter by date & time"
-              className="date-picker-input"
-            />
+            <div className="date-range-container">
+              <DatePicker
+                selected={startDate}
+                onChange={(date) => setDateRange([date, endDate])}
+                showTimeSelect={true}
+                timeIntervals={15}
+                timeCaption="Time"
+                dateFormat="MM/dd/yyyy h:mm aa"
+                placeholderText="Start date & time"
+                className="date-picker-input start-date"
+                maxDate={endDate || new Date()}
+                minDate={new Date("2020-01-01")}
+                isClearable={true}
+              />
+              <span className="date-range-separator">to</span>
+              <DatePicker
+                selected={endDate}
+                onChange={(date) => setDateRange([startDate, date])}
+                showTimeSelect={true}
+                timeIntervals={15}
+                timeCaption="Time"
+                dateFormat="MM/dd/yyyy h:mm aa"
+                placeholderText="End date & time"
+                className="date-picker-input end-date"
+                minDate={startDate || new Date("2020-01-01")}
+                maxDate={new Date()}
+                isClearable={true}
+              />
+            </div>
           </div>
 
-          <button onClick={toggleSortOrder} className="control-btn">
+          <button
+            onClick={() => setSortOrder((o) => (o === "desc" ? "asc" : "desc"))}
+            className="control-btn"
+          >
             {sortOrder === "desc" ? <FiArrowDown /> : <FiArrowUp />}
             <span>{sortOrder === "desc" ? "Latest" : "Oldest"}</span>
           </button>
@@ -117,7 +137,7 @@ const IncidentViewPage = () => {
             <FiSearch className="search-icon" />
             <input
               type="text"
-              placeholder="Search ID or Camera..."
+              placeholder="Search ID, Camera, Date..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
