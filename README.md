@@ -146,7 +146,3 @@ Once both servers are running, open your web browser and navigate to:
 **`http://localhost:5173`**
 
 You can now use all the features of the VigiLens application.
-
-```
-
-```
