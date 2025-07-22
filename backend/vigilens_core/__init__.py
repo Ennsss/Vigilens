@@ -3,14 +3,23 @@ import os
 from flask import Flask, send_from_directory, current_app
 from flask_cors import CORS
 from config import Config
-from .database.models import db
+from .database.models import db, User
+from flask_login import LoginManager
 
 def create_app(config_class=Config):
     static_folder_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'frontend', 'dist'))
     app = Flask(__name__, instance_relative_config=True, static_folder=static_folder_path, static_url_path='')
     app.config.from_object(config_class)
-    CORS(app)
+    CORS(app, supports_credentials=True)
     db.init_app(app)
+
+    login_manager = LoginManager()
+    login_manager.init_app(app)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+
     with app.app_context():
         try: os.makedirs(app.instance_path)
         except OSError: pass
@@ -24,10 +33,12 @@ def create_app(config_class=Config):
     from .api.camera_routes import camera_bp
     from .api.dashboard_routes import dashboard_bp
     from .api.task_routes import task_bp # <-- IMPORT
+    from .api.auth_routes import auth_bp
     app.register_blueprint(api_bp, url_prefix='/api')
     app.register_blueprint(camera_bp, url_prefix='/api')
     app.register_blueprint(dashboard_bp, url_prefix='/api')
     app.register_blueprint(task_bp, url_prefix='/api') # <-- REGISTER
+    app.register_blueprint(auth_bp, url_prefix='/api/auth')
 
     @app.route('/', defaults={'path': ''})
     @app.route('/<path:path>')

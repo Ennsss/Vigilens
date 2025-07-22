@@ -5,27 +5,88 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import IncidentReviewPage from "./pages/IncidentReviewPage.jsx";
 import UploadPage from "./pages/UploadPage.jsx";
 import CamerasPage from "./pages/CamerasPage.jsx";
-import IncidentViewPage from "./pages/IncidentViewPage.jsx"; // <-- IMPORT NEW PAGE
+import IncidentViewPage from "./pages/IncidentViewPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import UserManagementPage from "./pages/UserManagementPage.jsx";
 import Navbar from "./components/layout/Navbar.jsx";
+import { AuthProvider, useAuth } from "./hooks/useAuth.jsx";
+import ProtectedRoute from "./components/layout/ProtectedRoute.jsx";
 import "./App.css";
 
 function App() {
   return (
-    <BrowserRouter>
-      <div className="app-container">
-        <Navbar />
-        <main className="main-content">
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            {/* --- NEW ROUTE FOR FULL INCIDENT LIST --- */}
-            <Route path="/incidents" element={<IncidentViewPage />} />
-            <Route path="/incident/:id" element={<IncidentReviewPage />} />
-            <Route path="/upload" element={<UploadPage />} />
-            <Route path="/cameras" element={<CamerasPage />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+function AppContent() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div>Loading...</div>; // Or a proper loading spinner
+  }
+
+  return (
+    <div className="app-container">
+      {user && <Navbar />}
+      <main className="main-content">
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/incidents"
+            element={
+              <ProtectedRoute>
+                <IncidentViewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/incident/:id"
+            element={
+              <ProtectedRoute>
+                <IncidentReviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/upload"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <UploadPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cameras"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <CamerasPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <UserManagementPage />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </main>
+    </div>
   );
 }
 

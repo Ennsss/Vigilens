@@ -98,9 +98,7 @@
   list-style-type: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-grow: 1;
 }
 
 .nav-link {
@@ -153,11 +151,56 @@
   width: 0;
 }
 
-/* Mobile responsiveness */
-.navbar-overlay {
-  display: none;
+/* --- Footer Styles --- */
+.navbar-footer {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #2d2d3f;
 }
 
+.user-info {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  margin-left: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.user-name {
+  font-weight: 600;
+  color: var(--sidebar-header-text);
+}
+
+.user-role {
+  font-size: 0.8rem;
+  color: var(--sidebar-text);
+  text-transform: capitalize;
+}
+
+.logout-button {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.logout-button:hover {
+  background-color: var(--hover-bg);
+}
+
+.logout-button .nav-icon {
+  color: #ff5b5b;
+}
+
+/* --- Mobile Styles --- */
 @media (max-width: 768px) {
   .navbar-overlay {
     display: block;

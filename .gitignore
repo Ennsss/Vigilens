@@ -55,3 +55,9 @@ backend/processed_data/
 *.swo
 .DS_Store
 Thumbs.db
+
+# specific documents
+*.docx
+*.pdf
+*.xlsx
+*.pptx

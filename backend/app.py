@@ -1,6 +1,6 @@
 from flask import current_app
 from vigilens_core import create_app
-from vigilens_core.database.models import db, Incident
+from vigilens_core.database.models import db, Incident, User, Role
 from datetime import datetime
 import os
 from waitress import serve # <-- IMPORT WAITRESS
@@ -9,7 +9,7 @@ app = create_app()
 
 @app.shell_context_processor
 def make_shell_context():
-    return {'db': db, 'Incident': Incident}
+    return {'db': db, 'Incident': Incident, 'User': User, 'Role': Role}
 
 @app.cli.command("seed")
 def seed_database():
@@ -35,6 +35,21 @@ def seed_database():
         db.session.add(incident1)
         db.session.commit()
         print("Database seeded successfully!")
+
+@app.cli.command("create-admin")
+def create_admin():
+    """Creates the default admin user."""
+    print("Creating admin user...")
+    with app.app_context():
+        if User.query.filter_by(username='admin').first():
+            print("Admin user already exists.")
+            return
+        
+        admin_user = User(username='admin', role=Role.ADMIN)
+        admin_user.set_password('admin') # You should change this in a real app
+        db.session.add(admin_user)
+        db.session.commit()
+        print("Admin user created successfully with username 'admin' and password 'admin'.")
 
 
 if __name__ == '__main__':

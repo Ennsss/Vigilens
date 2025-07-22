@@ -31,3 +31,14 @@ export const getDashboardStats = () => apiClient.get("/dashboard/stats");
 // --- NEW TASK STATUS ROUTE ---
 export const getTaskStatus = (taskId) =>
   apiClient.get(`/task_status/${taskId}`);
+
+// --- USER MANAGEMENT ROUTES ---
+export const getUsers = () => apiClient.get("/auth/users");
+export const createUser = (userData) =>
+  apiClient.post("/auth/create_user", userData);
+export const updateUser = (userId, userData) =>
+  apiClient.put(`/auth/users/${userId}`, userData);
+export const deleteUser = (userId) => apiClient.delete(`/auth/users/${userId}`);
+
+// Export apiClient as default
+export default apiClient;

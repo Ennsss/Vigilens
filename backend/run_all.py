@@ -28,32 +28,53 @@ def start_stream_server():
 
 def start_workers():
     """
-    Reads cameras.json and launches a worker process for each camera.
-    This is the logic from our old run_workers.py.
+    Monitors cameras.json and manages worker processes for each camera.
     """
     print("[Worker Manager] Starting...")
     backend_dir = os.path.dirname(os.path.abspath(__file__))
-    
-    try:
-        with open("cameras.json", "r") as f:
-            cameras = json.load(f)
-    except FileNotFoundError:
-        print("[Worker Manager] Error: cameras.json not found.")
-        return
+    running_workers = {}  # {camera_id: subprocess.Popen object}
 
-    if not cameras:
-        print("[Worker Manager] No cameras found in cameras.json.")
-        return
+    while True:
+        try:
+            # Ensure the current working directory is the backend directory
+            os.chdir(backend_dir)
+            with open("cameras.json", "r") as f:
+                cameras = json.load(f)
+            
+            current_camera_ids = {camera['id'] for camera in cameras}
+            running_camera_ids = set(running_workers.keys())
 
-    print(f"[Worker Manager] Found {len(cameras)} cameras. Launching workers...")
-    
-    for camera in cameras:
-        command = [sys.executable, "worker.py", camera['id'], camera['rtsp_url']]
-        # Use Popen for non-blocking start
-        subprocess.Popen(command, cwd=backend_dir)
-        time.sleep(2) # Stagger launches
+            # --- Terminate workers for removed cameras ---
+            for cam_id in running_camera_ids - current_camera_ids:
+                print(f"[Worker Manager] Camera '{cam_id}' removed. Terminating worker...")
+                process = running_workers.pop(cam_id)
+                process.terminate()
+                process.wait() # Wait for process to terminate
+                print(f"[Worker Manager] Worker for '{cam_id}' terminated.")
 
-    print("[Worker Manager] All workers launched.")
+            # --- Start workers for new cameras ---
+            for camera in cameras:
+                cam_id = camera['id']
+                if cam_id not in running_workers:
+                    print(f"[Worker Manager] Found new camera '{cam_id}'. Launching worker...")
+                    command = [sys.executable, "worker.py", camera['id'], camera['rtsp_url']]
+                    process = subprocess.Popen(command, cwd=backend_dir)
+                    running_workers[cam_id] = process
+                    print(f"[Worker Manager] Worker for '{cam_id}' launched.")
+
+        except FileNotFoundError:
+            print("[Worker Manager] Warning: cameras.json not found. No workers will be managed.")
+            # Terminate all running workers if file is removed
+            for cam_id in list(running_workers.keys()):
+                 process = running_workers.pop(cam_id)
+                 process.terminate()
+                 process.wait()
+        except json.JSONDecodeError:
+            print("[Worker Manager] Error reading cameras.json. Is it valid JSON?")
+        except Exception as e:
+            print(f"[Worker Manager] An unexpected error occurred: {e}")
+
+        time.sleep(5) # Check for changes every 5 seconds
 
 if __name__ == '__main__':
     # Use 'spawn' start method for better compatibility on Windows
