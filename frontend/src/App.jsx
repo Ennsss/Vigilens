@@ -8,6 +8,7 @@ import CamerasPage from "./pages/CamerasPage.jsx";
 import IncidentViewPage from "./pages/IncidentViewPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import UserManagementPage from "./pages/UserManagementPage.jsx";
+import SettingsPage from "./pages/SettingsPage.jsx";
 import Navbar from "./components/layout/Navbar.jsx";
 import { AuthProvider, useAuth } from "./hooks/useAuth.jsx";
 import ProtectedRoute from "./components/layout/ProtectedRoute.jsx";
@@ -81,6 +82,14 @@ function AppContent() {
             element={
               <ProtectedRoute allowedRoles={["admin"]}>
                 <UserManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <SettingsPage />
               </ProtectedRoute>
             }
           />

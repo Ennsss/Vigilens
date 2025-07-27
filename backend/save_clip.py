@@ -11,7 +11,7 @@ from datetime import datetime
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 from vigilens_core import create_app
-from vigilens_core.database.models import db, Incident
+from vigilens_core.database.models import db, Incident, SystemSettings
 # We do NOT need the pose estimator here, it's inefficient.
 # from vigilens_core.processing.pose_estimator import PoseEstimator
 

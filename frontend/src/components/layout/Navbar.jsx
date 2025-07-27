@@ -12,6 +12,7 @@ import {
   FiLogOut,
   FiUser,
   FiUsers,
+  FiSettings,
 } from "react-icons/fi";
 import { useAuth } from "../../hooks/useAuth.jsx";
 import "./Navbar.css";

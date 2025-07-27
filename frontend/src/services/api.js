@@ -40,5 +40,15 @@ export const updateUser = (userId, userData) =>
   apiClient.put(`/auth/users/${userId}`, userData);
 export const deleteUser = (userId) => apiClient.delete(`/auth/users/${userId}`);
 
+// --- SETTINGS ROUTES ---
+export const getSettings = () => apiClient.get("/settings");
+export const updateSettings = (settings) =>
+  apiClient.post("/settings", settings);
+export const validatePath = (path) =>
+  apiClient.post("/settings/validate-path", { path });
+export const getDiskUsage = () => apiClient.get("/settings/disk-usage");
+export const quickStorageSetup = (basePath) =>
+  apiClient.post("/storage/quick-setup", { base_path: basePath });
+
 // Export apiClient as default
 export default apiClient;

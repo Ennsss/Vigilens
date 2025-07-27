@@ -3,7 +3,7 @@ import os
 from flask import Flask, send_from_directory, current_app
 from flask_cors import CORS
 from config import Config
-from .database.models import db, User
+from .database.models import db, User, SystemSettings
 from flask_login import LoginManager
 
 def create_app(config_class=Config):
@@ -34,11 +34,13 @@ def create_app(config_class=Config):
     from .api.dashboard_routes import dashboard_bp
     from .api.task_routes import task_bp # <-- IMPORT
     from .api.auth_routes import auth_bp
+    from .api.settings_routes import settings_bp # <-- NEW IMPORT
     app.register_blueprint(api_bp, url_prefix='/api')
     app.register_blueprint(camera_bp, url_prefix='/api')
     app.register_blueprint(dashboard_bp, url_prefix='/api')
     app.register_blueprint(task_bp, url_prefix='/api') # <-- REGISTER
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
+    app.register_blueprint(settings_bp, url_prefix='/api') # <-- NEW REGISTER
 
     @app.route('/', defaults={'path': ''})
     @app.route('/<path:path>')
@@ -50,5 +52,9 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
+        
+        # Load settings from database and update app configuration
+        from .api.settings_routes import update_app_config_from_db
+        update_app_config_from_db(app)
 
     return app

@@ -1,5 +1,5 @@
 // frontend/src/pages/LoginPage.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.jsx";
 import "./LoginPage.css";
@@ -11,6 +11,13 @@ const LoginPage = () => {
   const auth = useAuth();
   const navigate = useNavigate();
 
+  // Redirect if already logged in
+  useEffect(() => {
+    if (auth.user) {
+      navigate("/", { replace: true });
+    }
+  }, [auth.user, navigate]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -21,6 +28,22 @@ const LoginPage = () => {
       setError("Invalid username or password.");
     }
   };
+
+  // Show loading while checking auth status
+  if (auth.loading) {
+    return (
+      <div className="login-page">
+        <div className="login-container">
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render the form if user is already logged in
+  if (auth.user) {
+    return null;
+  }
 
   return (
     <div className="login-page">

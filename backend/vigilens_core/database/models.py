@@ -98,3 +98,23 @@ class Task(db.Model):
             'incident_id': self.incident_id,
             'progress': self.progress # <-- Include progress in the API response
         }
+
+
+class SystemSettings(db.Model):
+    """Represents system-wide configuration settings."""
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False)
+    value = db.Column(db.Text, nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'key': self.key,
+            'value': self.value,
+            'description': self.description,
+            'updated_at': self.updated_at.isoformat() + 'Z',
+            'updated_by': self.updated_by
+        }

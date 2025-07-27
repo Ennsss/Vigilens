@@ -5,7 +5,7 @@ import time
 import shutil
 import subprocess
 from datetime import datetime
-from ..database.models import db, Incident, Task
+from ..database.models import db, Incident, Task, SystemSettings
 from .pose_estimator import PoseEstimator
 from .anomaly_detector import AnomalyDetector
 
@@ -99,7 +99,16 @@ def save_incident_clips(video_path, anomaly_frame, fps, app):
     orig_clip_fname = f"{base_filename}_{timestamp_str}_orig.mp4"
     anno_clip_fname = f"{base_filename}_{timestamp_str}_anno.mp4"
 
-    processed_folder = app.config['PROCESSED_DATA_FOLDER']
+    # Get processed data folder from settings or fallback to config
+    processed_folder_setting = SystemSettings.query.filter_by(key='processed_data_folder').first()
+    if processed_folder_setting:
+        processed_folder = processed_folder_setting.value
+    else:
+        processed_folder = app.config['PROCESSED_DATA_FOLDER']
+    
+    # Ensure directory exists
+    os.makedirs(processed_folder, exist_ok=True)
+    
     thumb_path = os.path.join(processed_folder, thumb_fname)
     orig_clip_path = os.path.join(processed_folder, orig_clip_fname)
     anno_clip_path = os.path.join(processed_folder, anno_clip_fname)

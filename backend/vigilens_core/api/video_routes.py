@@ -4,7 +4,7 @@ import threading
 import uuid # <-- Import for generating unique IDs
 from flask import Blueprint, request, jsonify, current_app, url_for
 from werkzeug.utils import secure_filename
-from ..database.models import db, Incident, Task # <-- Import Task model
+from ..database.models import db, Incident, Task, SystemSettings # <-- Import SystemSettings
 from ..processing.video_processor import analyze_video
 
 api_bp = Blueprint('api', __name__)
@@ -25,7 +25,18 @@ def upload_video():
 
         # 2. Save the file and start the background thread, passing the task_id
         filename = secure_filename(file.filename)
-        save_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+        
+        # Get upload folder from settings or fallback to config
+        upload_folder_setting = SystemSettings.query.filter_by(key='upload_folder').first()
+        if upload_folder_setting:
+            upload_folder = upload_folder_setting.value
+        else:
+            upload_folder = current_app.config['UPLOAD_FOLDER']
+        
+        # Ensure directory exists
+        os.makedirs(upload_folder, exist_ok=True)
+        
+        save_path = os.path.join(upload_folder, filename)
         file.save(save_path)
         
         app_context = current_app.app_context()

@@ -1,11 +1,15 @@
 // frontend/src/pages/DashboardPage.jsx
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getIncidents, getDashboardStats } from "../services/api";
+import { useAuth } from "../hooks/useAuth";
 import IncidentCard from "../components/dashboard/IncidentCard.jsx";
+import StorageActionButton from "../components/settings/StorageActionButton.jsx";
 import "./DashboardPage.css";
 
 const DashboardPage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [stats, setStats] = useState({
     total_incidents: 0,
     active_cameras: 0,
@@ -13,6 +17,7 @@ const DashboardPage = () => {
   });
   const [recentIncidents, setRecentIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showQuickSetup, setShowQuickSetup] = useState(false);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -33,6 +38,10 @@ const DashboardPage = () => {
     };
     fetchDashboardData();
   }, []);
+
+  const handleOpenSettings = () => {
+    navigate("/settings");
+  };
 
   if (loading) {
     return (
@@ -92,6 +101,14 @@ const DashboardPage = () => {
           />
         ))}
       </div>
+
+      {/* Storage Action Button for easy access - admin only */}
+      {user?.role === "admin" && (
+        <StorageActionButton
+          onOpenSettings={handleOpenSettings}
+          userRole={user?.role}
+        />
+      )}
     </div>
   );
 };
