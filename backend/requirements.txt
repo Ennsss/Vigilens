@@ -36,6 +36,7 @@ pytz==2025.2
 PyYAML==6.0.2
 requests==2.32.4
 scipy==1.16.0
+selenium==4.22.0
 setuptools==80.9.0
 six==1.17.0
 SQLAlchemy==2.0.41
@@ -49,4 +50,5 @@ ultralytics==8.3.167
 ultralytics-thop==2.0.14
 urllib3==2.5.0
 waitress==3.0.2
+webdriver-manager==4.0.1
 Werkzeug==3.1.3
