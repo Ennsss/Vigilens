@@ -98,13 +98,13 @@ class Incident(db.Model):
 
     # --- Associated File Paths ---
     # We store relative paths to the files. The full path is constructed at runtime.
-    
+
     # Path to the short video clip showing the original, unprocessed footage.
     original_clip_path = db.Column(db.String(255), nullable=False)
-    
+
     # Path to the AI-annotated video clip (e.g., with pose skeletons).
     annotated_clip_path = db.Column(db.String(255), nullable=False)
-    
+
     # Path to a single-frame image used as a preview on the dashboard.
     thumbnail_path = db.Column(db.String(255), nullable=False)
 
@@ -130,14 +130,14 @@ class Incident(db.Model):
             'annotated_clip_path': self.annotated_clip_path,
             'thumbnail_path': self.thumbnail_path,
         }
-    
+
 
 class Task(db.Model):
     """Represents a video analysis task in the system."""
     id = db.Column(db.String(36), primary_key=True)
     status = db.Column(db.String(20), nullable=False, default='pending')
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
-    
+
     # --- NEW COLUMN ---
     progress = db.Column(db.Integer, nullable=False, default=0)
 

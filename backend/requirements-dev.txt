@@ -1,0 +1,10 @@
+# Test and lint dependencies.
+#
+# Deliberately excludes ultralytics and opencv: the API and detector-logic tests
+# run without them, because create_app() and AnomalyDetector import the CV stack
+# lazily. That keeps CI to a couple of minutes instead of pulling ~1 GB of
+# wheels. Tests that need the real checkpoints are marked `weights` and skipped.
+-r requirements-ci.txt
+
+pytest==8.3.4
+ruff==0.9.6

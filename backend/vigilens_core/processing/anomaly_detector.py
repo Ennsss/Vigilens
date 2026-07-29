@@ -25,7 +25,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from config import BASE_DIR, Config as AppConfig
+from config import BASE_DIR
+from config import Config as AppConfig
 
 from .model_architectures import GCAE, Shopformer
 
@@ -194,6 +195,36 @@ class AnomalyDetector:
 
         self._evict_stale_tracks()
         return detections
+
+    def observe_scores(self, tracked):
+        """Score every full window in this frame without firing or clearing.
+
+        This is what the evaluation harness uses: it needs the raw score
+        distribution over all windows to sweep the threshold, so buffers must
+        not be cleared by threshold crossings the way observe() does.
+
+        Returns:
+            list[(track_id, score)] for tracks whose buffer is full.
+        """
+        self._window_index += 1
+        scores = []
+
+        for track_id, keypoints in tracked:
+            if keypoints is None:
+                continue
+
+            buf = self._buffers.get(track_id)
+            if buf is None:
+                buf = deque(maxlen=self.seg_len)
+                self._buffers[track_id] = buf
+            buf.append(np.asarray(keypoints, dtype=np.float32))
+            self._last_seen[track_id] = self._window_index
+
+            if len(buf) == self.seg_len:
+                scores.append((track_id, self.score_window(list(buf))))
+
+        self._evict_stale_tracks()
+        return scores
 
     def _evict_stale_tracks(self):
         """Forget tracks that have left the scene, so memory stays bounded."""

@@ -1,5 +1,5 @@
 // frontend/src/pages/CamerasPage.jsx
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getCameras, updateCameras } from "../services/api";
 import "./CamerasPage.css";
 import { FiTrash2, FiPlus, FiSettings, FiX } from "react-icons/fi";
@@ -20,7 +20,7 @@ const CamerasPage = () => {
     try {
       const response = await getCameras();
       setCameras(response.data);
-    } catch (err) {
+    } catch {
       setError("Failed to load camera list.");
     }
   };
@@ -43,7 +43,7 @@ const CamerasPage = () => {
       setNewCamId("");
       setNewCamUrl("");
       setError("");
-    } catch (err) {
+    } catch {
       setError("Failed to save new camera.");
     }
   };
@@ -53,7 +53,7 @@ const CamerasPage = () => {
     try {
       await updateCameras(updatedCameras);
       setCameras(updatedCameras);
-    } catch (err) {
+    } catch {
       setError("Failed to remove camera.");
     }
   };

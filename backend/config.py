@@ -71,6 +71,8 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
     PROCESSED_DATA_FOLDER = os.path.join(BASE_DIR, 'processed_data')
+    # Overridable so tests do not write to the developer's real camera list.
+    CAMERAS_FILE = os.environ.get('CAMERAS_FILE') or os.path.join(BASE_DIR, 'cameras.json')
     CORS_ORIGINS = _resolve_cors_origins()
 
     # Cap uploads so an operator cannot exhaust the disk with one request.

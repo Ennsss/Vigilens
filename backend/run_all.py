@@ -1,10 +1,10 @@
 # backend/run_all.py
-import multiprocessing
-import sys
-import os
-import time
 import json
+import multiprocessing
+import os
 import subprocess
+import sys
+import time
 
 # --- Add the project directory to the path to ensure all imports work ---
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
@@ -15,6 +15,7 @@ def start_main_server():
     """
     print("[Main Server] Starting...")
     from waitress import serve
+
     from app import app  # Import the app object from your app.py
     # Loopback by default. This app serves incident footage; only bind it to a
     # routable interface once it is behind TLS and a reverse proxy.
@@ -28,7 +29,7 @@ def start_stream_server():
     Imports and runs the internal MJPEG relay.
     """
     print("[Stream Server] Starting...")
-    from stream_server import app as stream_app # Import the app from stream_server.py
+    from stream_server import app as stream_app  # Import the app from stream_server.py
     # Always loopback: this relay has no authentication of its own. Browsers
     # reach live footage through the main app's /api/stream/<id> proxy, which
     # requires a session.
@@ -48,9 +49,9 @@ def start_workers():
         try:
             # Ensure the current working directory is the backend directory
             os.chdir(backend_dir)
-            with open("cameras.json", "r") as f:
+            with open("cameras.json") as f:
                 cameras = json.load(f)
-            
+
             current_camera_ids = {camera['id'] for camera in cameras}
             running_camera_ids = set(running_workers.keys())
 

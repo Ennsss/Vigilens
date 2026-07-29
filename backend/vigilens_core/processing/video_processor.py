@@ -17,16 +17,16 @@ import shutil
 import subprocess
 import uuid
 
-import cv2
 from flask import current_app
 
 from ..database.models import Incident, SystemSettings, Task, db, utc_now
-from .anomaly_detector import AnomalyDetector
-from .pose_estimator import PoseEstimator
+
+# cv2 is imported inside the functions that use it, for the same reason as the
+# models: registering the API blueprints should not require the CV stack.
 
 # Models are large and slow to load, so they are shared across uploads - but
-# lazily, so that importing this module (in tests, or to run a CLI command)
-# does not require the weights to be present.
+# lazily, so that importing this module (in tests, or to run a CLI command) does
+# not require the weights to be present.
 _pose_estimator = None
 _anomaly_detector = None
 
@@ -34,10 +34,17 @@ _anomaly_detector = None
 def get_models():
     """Return the shared (pose_estimator, anomaly_detector), loading on demand.
 
+    torch and ultralytics are imported here rather than at module scope so that
+    creating the Flask app - and therefore testing the API - does not pull in
+    the whole CV stack.
+
     Raises:
         FileNotFoundError: if the weights are missing. See docs/MODELS.md.
     """
     global _pose_estimator, _anomaly_detector
+    from .anomaly_detector import AnomalyDetector
+    from .pose_estimator import PoseEstimator
+
     if _pose_estimator is None:
         _pose_estimator = PoseEstimator()
     if _anomaly_detector is None:
@@ -47,6 +54,8 @@ def get_models():
 
 def analyze_video(video_path, task_id, app_context):
     """Analyze a video, update task progress, and record every anomaly found."""
+    import cv2
+
     with app_context:
         task = db.session.get(Task, task_id)
         if not task:
@@ -158,6 +167,8 @@ def analyze_video(video_path, task_id, app_context):
 def save_incident_clips(video_path, anomaly_frame, fps, app, track_id=None,
                         anomaly_score=None, threshold=None):
     """Extract the clip around an anomaly and record the Incident."""
+    import cv2
+
     pose_estimator, _ = get_models()
 
     base_filename = os.path.splitext(os.path.basename(video_path))[0]

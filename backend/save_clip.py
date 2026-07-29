@@ -26,7 +26,7 @@ REQUIRED_KEYS = {'camera_id', 'frame_count', 'anomaly_frame_index', 'fps', 'imag
 
 def load_manifest(staging_dir):
     manifest_path = os.path.join(staging_dir, 'manifest.json')
-    with open(manifest_path, 'r') as f:
+    with open(manifest_path) as f:
         manifest = json.load(f)
 
     missing = REQUIRED_KEYS - manifest.keys()

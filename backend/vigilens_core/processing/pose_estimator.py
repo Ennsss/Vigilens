@@ -58,7 +58,7 @@ class PoseEstimator:
         keypoints = results.keypoints.xyn.cpu().numpy()
         ids = ids.int().cpu().tolist()
 
-        for track_id, kp in zip(ids, keypoints):
+        for track_id, kp in zip(ids, keypoints, strict=True):
             tracked.append((str(track_id), kp))
 
         return results, tracked

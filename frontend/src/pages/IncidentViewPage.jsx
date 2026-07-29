@@ -68,6 +68,9 @@ const IncidentViewPage = () => {
         const dateB = new Date(b.timestamp);
         return sortOrder === "desc" ? dateB - dateA : dateA - dateB;
       });
+    // startDate/endDate are destructured from dateRange, so depending on
+    // dateRange already covers them. The exhaustive-deps rule cannot see
+    // through the destructuring and warns anyway.
   }, [allIncidents, dateRange, searchTerm, sortOrder]);
 
   useEffect(() => {

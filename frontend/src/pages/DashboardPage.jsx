@@ -17,7 +17,6 @@ const DashboardPage = () => {
   });
   const [recentIncidents, setRecentIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showQuickSetup, setShowQuickSetup] = useState(false);
 
   useEffect(() => {
     const fetchDashboardData = async () => {

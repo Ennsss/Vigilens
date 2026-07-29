@@ -79,7 +79,7 @@ def get_all_incidents():
 @api_bp.route('/incidents/<int:id>', methods=['GET'])
 @login_required
 def get_single_incident(id):
-    incident = Incident.query.get_or_404(id)
+    incident = db.get_or_404(Incident, id)
     incident_dict = incident.to_dict()
     incident_dict['original_clip_url'] = url_for('processed_file', filename=incident.original_clip_path)
     incident_dict['annotated_clip_url'] = url_for('processed_file', filename=incident.annotated_clip_path)
@@ -108,7 +108,7 @@ def review_incident(id):
                        + ', '.join(o.value for o in ReviewOutcome)
         }), 400
 
-    incident = Incident.query.get_or_404(id)
+    incident = db.get_or_404(Incident, id)
     incident.reviewed = True
     incident.review_outcome = outcome
     incident.reviewed_by = current_user.id

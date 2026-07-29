@@ -1,0 +1,46 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Tests import `config` and `vigilens_core` exactly as production does.
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "weights: requires the model checkpoints in backend/models (not run in CI)",
+]
+filterwarnings = [
+    "error::DeprecationWarning:vigilens_core.*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [
+    # Research artifact: it is a record of how the models were trained, not
+    # maintained source. Linting it would invite edits that break provenance.
+    "transformer_shoplifting.ipynb",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle
+    "F",     # pyflakes
+    "W",     # warnings
+    "I",     # import sorting
+    "B",     # bugbear
+    "UP",    # pyupgrade
+    "S",     # flake8-bandit (security)
+]
+ignore = [
+    "E501",   # line length is handled by the formatter, not enforced
+    "S101",   # assert is how pytest works
+    "S603",   # subprocess calls here pass argument lists, never shell strings
+    "S607",   # ffmpeg is resolved from PATH by design; it is a documented dep
+    "B008",   # Flask/Click decorators legitimately call functions in defaults
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Prints are the intended output of the CLI tooling and the worker processes.
+"scripts/*" = ["T201"]
+"worker.py" = ["T201"]
+"save_clip.py" = ["T201"]
+# Tests reach into private state deliberately to assert on internals.
+"tests/*" = ["S105", "S106", "SLF001"]

@@ -1,10 +1,12 @@
 # backend/vigilens_core/api/dashboard_routes.py
 import json
-from flask import Blueprint, jsonify, current_app
+import os
+
+from flask import Blueprint, current_app, jsonify
 from flask_login import login_required
 from sqlalchemy import func
-from ..database.models import db, Incident
-import os
+
+from ..database.models import Incident, db
 
 dashboard_bp = Blueprint('dashboard_api', __name__)
 
@@ -19,9 +21,10 @@ def get_dashboard_stats():
         total_incidents = db.session.query(func.count(Incident.id)).scalar()
 
         # 2. Number of active cameras
-        cameras_json_path = os.path.join(current_app.root_path, '..', 'cameras.json')
+        cameras_json_path = current_app.config.get('CAMERAS_FILE') or \
+            os.path.join(current_app.root_path, '..', 'cameras.json')
         try:
-            with open(cameras_json_path, 'r') as f:
+            with open(cameras_json_path) as f:
                 num_active_cameras = len(json.load(f))
         except (FileNotFoundError, json.JSONDecodeError):
             num_active_cameras = 0

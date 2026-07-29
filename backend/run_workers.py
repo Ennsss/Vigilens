@@ -1,10 +1,10 @@
 # backend/run_workers.py
 import json
 import multiprocessing
-import time
-import sys
 import os
-import subprocess # <-- IMPORT MOVED TO THE TOP
+import subprocess  # <-- IMPORT MOVED TO THE TOP
+import sys
+import time
 
 # Get the absolute path to the directory this script is in (the 'backend' folder)
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -23,9 +23,9 @@ def launch_worker(camera_id, rtsp_url):
     """
     print(f"[Manager] Launching worker for {camera_id}...")
     command = [sys.executable, "worker.py", camera_id, rtsp_url]
-    
+
     process = multiprocessing.Process(
-        target=run_worker_process, 
+        target=run_worker_process,
         args=(command, BACKEND_DIR)
     )
     process.start()
@@ -33,7 +33,7 @@ def launch_worker(camera_id, rtsp_url):
 
 if __name__ == '__main__':
     try:
-        with open("cameras.json", "r") as f:
+        with open("cameras.json") as f:
             cameras = json.load(f)
     except FileNotFoundError:
         print("Error: cameras.json not found. Please create it.")
@@ -45,7 +45,7 @@ if __name__ == '__main__':
 
     print(f"[Manager] Found {len(cameras)} cameras to monitor.")
     processes = []
-    
+
     for camera in cameras:
         p = launch_worker(camera['id'], camera['rtsp_url'])
         processes.append(p)
@@ -53,6 +53,6 @@ if __name__ == '__main__':
 
     print("[Manager] All workers have been launched.")
     print("[Manager] The manager will now wait for workers to complete (they run forever).")
-    
+
     for p in processes:
         p.join()

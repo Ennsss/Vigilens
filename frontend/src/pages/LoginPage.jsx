@@ -24,7 +24,7 @@ const LoginPage = () => {
     try {
       await auth.login(username, password);
       navigate("/");
-    } catch (err) {
+    } catch {
       setError("Invalid username or password.");
     }
   };

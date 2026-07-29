@@ -26,18 +26,18 @@ class st_gcn(nn.Module):
         padding = ((kernel_size[0] - 1) // 2, 0)
         self.gcn = ConvTemporalGraphical(in_channels, out_channels, kernel_size[1])
         self.tcn = nn.Sequential(
-            nn.BatchNorm2d(out_channels), 
-            nn.ReLU(inplace=True), 
-            nn.Conv2d(out_channels, out_channels, (kernel_size[0], 1), (stride, 1), padding), 
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, (kernel_size[0], 1), (stride, 1), padding),
             nn.BatchNorm2d(out_channels)
         )
-        if not residual: 
+        if not residual:
             self.residual = lambda x: 0
-        elif in_channels == out_channels and stride == 1: 
+        elif in_channels == out_channels and stride == 1:
             self.residual = lambda x: x
-        else: 
+        else:
             self.residual = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels, 1, (stride, 1)), 
+                nn.Conv2d(in_channels, out_channels, 1, (stride, 1)),
                 nn.BatchNorm2d(out_channels)
             )
         self.relu = nn.ReLU(inplace=True)
@@ -50,7 +50,7 @@ class st_gcn(nn.Module):
 
 class GCAE(nn.Module):
     def __init__(self, in_channels, num_nodes, temporal_kernel_size):
-        super(GCAE, self).__init__()
+        super().__init__()
         graph_kernel_size = 1
         self.encoder_layer1 = st_gcn(in_channels, 16, (temporal_kernel_size, graph_kernel_size), residual=False)
         self.encoder_layer2 = st_gcn(16, 32, (temporal_kernel_size, graph_kernel_size))
@@ -71,12 +71,12 @@ class GCAE(nn.Module):
 
 class Shopformer(nn.Module):
     def __init__(self, token_embedding_dim, num_heads, num_layers, feedforward_dim):
-        super(Shopformer, self).__init__()
+        super().__init__()
         encoder_layer = nn.TransformerEncoderLayer(
-            d_model=token_embedding_dim, 
-            nhead=num_heads, 
-            dim_feedforward=feedforward_dim, 
-            batch_first=True, 
+            d_model=token_embedding_dim,
+            nhead=num_heads,
+            dim_feedforward=feedforward_dim,
+            batch_first=True,
             activation='gelu'
         )
         self.transformer_encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)

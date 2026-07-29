@@ -1,8 +1,10 @@
 # backend/vigilens_core/api/auth_routes.py
-from flask import Blueprint, request, jsonify
-from flask_login import login_user, logout_user, login_required, current_user
-from vigilens_core.database.models import db, User, Role
 from functools import wraps
+
+from flask import Blueprint, jsonify, request
+from flask_login import current_user, login_required, login_user, logout_user
+
+from vigilens_core.database.models import Role, User, db
 
 auth_bp = Blueprint('auth_bp', __name__)
 
@@ -23,13 +25,13 @@ def login():
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    
+
     user = User.query.filter_by(username=username).first()
-    
+
     if user and user.check_password(password):
         login_user(user)
         return jsonify({'message': 'Logged in successfully', 'user': user.to_dict()})
-    
+
     return jsonify({'message': 'Invalid username or password'}), 401
 
 @auth_bp.route('/logout', methods=['POST'])
@@ -88,29 +90,29 @@ def create_user():
 def update_user(user_id):
     """Updates an existing user. Only accessible by admins."""
     data = request.get_json()
-    user = User.query.get_or_404(user_id)
-    
+    user = db.get_or_404(User, user_id)
+
     # Prevent admin from modifying their own role
     if user.id == current_user.id and 'role' in data:
         return jsonify({'message': 'Cannot modify your own role'}), 400
-    
+
     # Update username if provided
     if 'username' in data:
         if data['username'] != user.username and User.query.filter_by(username=data['username']).first():
             return jsonify({'message': 'Username already exists'}), 409
         user.username = data['username']
-    
+
     # Update role if provided
     if 'role' in data:
         try:
             user.role = Role(data['role'])
         except ValueError:
             return jsonify({'message': 'Invalid role specified'}), 400
-    
+
     # Update password if provided
     if 'password' in data and data['password']:
         user.set_password(data['password'])
-    
+
     db.session.commit()
     return jsonify({'message': 'User updated successfully', 'user': user.to_dict()})
 
@@ -119,12 +121,12 @@ def update_user(user_id):
 @role_required(Role.ADMIN)
 def delete_user(user_id):
     """Deletes a user. Only accessible by admins."""
-    user = User.query.get_or_404(user_id)
-    
+    user = db.get_or_404(User, user_id)
+
     # Prevent admin from deleting themselves
     if user.id == current_user.id:
         return jsonify({'message': 'Cannot delete your own account'}), 400
-    
+
     db.session.delete(user)
     db.session.commit()
     return jsonify({'message': 'User deleted successfully'})

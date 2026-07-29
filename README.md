@@ -1,653 +1,316 @@
-# VigiLens / Camonyou: An Intelligent Surveillance System
-
-VigiLens is a comprehensive, AI-powered surveillance system designed to detect suspicious shoplifting behaviors for both real-time monitoring and post-event security investigations. The system leverages state-of-the-art pose estimation to analyze video feeds, flag anomalies, and present findings in a centralized, user-friendly web interface.
-
-This project was developed as a Capstone for the Bachelor of Science in Computer Science program at Adamson University.
-
-## 🎯 Project Overview
-
-VigiLens combines cutting-edge AI technology with a modern web interface to provide intelligent surveillance capabilities. The system can simultaneously monitor multiple live camera feeds and analyze uploaded video footage, making it suitable for both real-time security monitoring and forensic analysis.
-
-## ✨ Features
-
-### Real-Time Monitoring
-
-- **Live Camera Feeds:** Connect to and process multiple live camera feeds (webcams, IP cameras, RTSP streams) simultaneously
-- **Real-Time Pose Detection:** Continuous human pose estimation using YOLOv11 for immediate anomaly detection
-- **Live Streaming Dashboard:** View annotated live feeds directly in the web browser via MJPEG streams
-- **Multi-Camera Support:** Monitor multiple cameras with dedicated AI workers for each feed
-
-### Post-Event Analysis
-
-- **Video Upload & Processing:** Upload recorded surveillance footage for automated background analysis
-- **Asynchronous Processing:** Non-blocking video analysis with real-time progress tracking
-- **Incident Logging:** Automatic detection and logging of suspicious activities with timestamps
-
-### AI-Powered Detection
-
-- **Advanced Pose Estimation:** Utilizes YOLOv11 model for accurate human pose detection and tracking
-- **Anomaly Detection Model:** Custom transformer-based model for identifying suspicious behaviors
-- **Continuous Learning:** System designed to improve detection accuracy over time
-
-### Interactive Web Interface
-
-- **Centralized Dashboard:** Clean, modern React-based interface for all system operations
-- **Real-Time Statistics:** Live overview of total incidents, active cameras, and system status
-- **Incident Management:** Detailed incident logs with video evidence and thumbnails
-- **Camera Management:** Dynamic addition/removal of camera feeds without system restart
-- **Video Evidence:** View original and annotated video clips for each detected incident
-
-### System Architecture
-
-- **Scalable Multi-Process Design:** Independent services ensure responsive UI during intensive processing
-- **Production-Ready:** Uses Waitress WSGI server for robust performance
-- **Database Integration:** SQLite database for reliable incident storage and retrieval
-- **Modular Structure:** Clean separation of concerns with dedicated modules for different functionalities
-
-## 🏗️ System Architecture
-
-VigiLens uses a sophisticated multi-process architecture designed for scalability and reliability:
-
-### Core Components
-
-1. **Main Web Server (`app.py`)**
-
-   - **Technology:** Flask with Waitress WSGI server
-   - **Purpose:** Serves the React frontend and provides REST API endpoints
-   - **Features:**
-     - Incident management and retrieval
-     - Video file serving for playback
-     - Database operations
-     - Static file serving for the compiled React app
-   - **Port:** 5000
-
-2. **Live Stream Server (`stream_server.py`)**
-
-   - **Technology:** Lightweight Flask application
-   - **Purpose:** Handles real-time video streaming
-   - **Features:**
-     - Receives annotated frames from AI workers
-     - Serves live MJPEG streams to web browsers
-     - Manages frame buffers for multiple cameras
-   - **Port:** 8080
-
-3. **AI Worker Processes (`worker.py`)**
-
-   - **Technology:** OpenCV + Ultralytics YOLOv11
-   - **Purpose:** Dedicated per-camera AI processing
-   - **Features:**
-     - Continuous video feed processing
-     - Real-time pose estimation
-     - Anomaly detection
-     - Frame annotation and streaming
-     - Incident clip generation
-
-4. **Clip Saver Process (`save_clip.py`)**
-   - **Technology:** FFmpeg integration
-   - **Purpose:** Background video processing
-   - **Features:**
-     - Non-blocking incident recording
-     - Video compression and optimization
-     - Thumbnail generation
-     - Database logging
-
-### Data Flow
-
-```
-Camera Feed → AI Worker → Pose Estimation → Anomaly Detection
-     ↓              ↓              ↓              ↓
-Stream Server ← Annotated Frame  Database ← Incident Log
-     ↓
-Web Browser ← Live Stream
-```
-
-### Process Management
-
-The `run_all.py` master script coordinates all services using Python multiprocessing:
-
-- Automatic service startup and coordination
-- Graceful shutdown handling
-- Process isolation for stability
-- Centralized logging and monitoring
-
-## 🛠️ Technical Stack
-
-### Backend Technologies
-
-- **Python 3.10+** - Core backend language
-- **Flask** - Web framework for API and service endpoints
-- **Waitress** - Production WSGI server for stable video streaming
-- **SQLAlchemy** - Database ORM for incident management
-- **OpenCV** - Computer vision and video processing
-- **Ultralytics YOLOv11** - State-of-the-art pose estimation model
-- **FFmpeg** - Video encoding, compression, and clip generation
-- **NumPy** - Numerical computing for AI operations
-- **Requests** - HTTP client for inter-service communication
-
-### Frontend Technologies
-
-- **React 19** - Modern UI framework
-- **Vite** - Fast development server and build tool
-- **Axios** - HTTP client for API communication
-- **React Router** - Single-page application routing
-- **Material-UI** - Component library for consistent design
-- **React Player** - Video playback component
-- **React Icons** - Icon library
-
-### Database & Storage
-
-- **SQLite** - Embedded database for incident logs
-- **Local File System** - Video clips and thumbnails storage
-
-### AI & Machine Learning
-
-- **YOLOv11** - Real-time pose estimation
-- **Custom Transformer Model** - Anomaly detection algorithm
-- **PyTorch** - Deep learning framework
-
-## 📋 Prerequisites
-
-Before setting up VigiLens, ensure your system meets these requirements:
-
-### System Requirements
-
-- **Operating System:** Windows 10/11, macOS 10.15+, or Linux (Ubuntu 18.04+)
-- **RAM:** Minimum 8GB (16GB recommended for multiple cameras)
-- **Storage:** At least 5GB free space (more for video storage)
-- **CPU:** Multi-core processor (quad-core recommended)
-- **GPU:** Optional but recommended for faster AI processing
-
-### Required Software
-
-#### 1. Python (3.10 or higher)
-
-- **Download:** [python.org](https://www.python.org/downloads/)
-- **Verify installation:**
-  ```bash
-  python --version
-  # Should display Python 3.10.x or higher
-  ```
-
-#### 2. Node.js and npm
-
-- **Download:** [nodejs.org](https://nodejs.org/) (LTS version recommended)
-- **Verify installation:**
-  ```bash
-  node --version
-  npm --version
-  ```
-
-#### 3. FFmpeg (Critical for video processing)
-
-- **Windows:** Download from [ffmpeg.org](https://ffmpeg.org/download.html) and add to PATH
-- **macOS:** Install via Homebrew: `brew install ffmpeg`
-- **Linux:** Install via package manager: `sudo apt install ffmpeg`
-- **Verify installation:**
-  ```bash
-  ffmpeg -version
-  # Should display version information without errors
-  ```
-
-### Hardware Considerations
-
-- **Webcam:** For live monitoring (built-in or USB)
-- **Network Access:** For RTSP camera connections
-- **Camera Specifications:** IP cameras should support standard RTSP protocols
-
-## 🚀 Installation Guide
-
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/bear-hunter/Camonyou.git
-cd Camonyou
-```
-
-### Step 2: Backend Setup
-
-Navigate to the backend directory and set up the Python environment:
-
-```bash
-cd backend
-```
-
-#### Create Virtual Environment
-
-```bash
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-# Verify activation (should show (venv) in terminal prompt)
-```
-
-#### Install Dependencies
-
-```bash
-# Install all required packages
-pip install -r requirements.txt
-
-# Verify key packages are installed
-pip list | grep -E "(flask|opencv|ultralytics|torch)"
-```
-
-#### Set Up AI Models
-
-The system requires AI models for pose estimation and anomaly detection:
-
-```bash
-# Create models directory if it doesn't exist
-mkdir -p models
-
-# Place your trained models in the models directory:
-# - yolov11s-pose.pt (YOLOv11 pose estimation model)
-# - transformer_anomaly_detector.pt (Custom anomaly detection model)
-# - shopformer_v2.pth (Transformer model weights)
-# - gcae_tokenizer_v2.pth (Tokenizer for the model)
-```
-
-> **Note:** The YOLOv11 model will be automatically downloaded on first run if not present. Custom models should be trained separately or obtained from the project maintainers.
-
-#### Initialize Database
-
-```bash
-# The database will be automatically created on first run
-# Optional: Seed with sample data
-python app.py seed
-```
-
-### Step 3: Frontend Setup
-
-Open a new terminal and navigate to the frontend directory:
-
-```bash
-cd frontend
-```
-
-#### Install Node.js Dependencies
-
-```bash
-# Install all frontend dependencies
-npm install
-
-# Install additional required packages if not already included
-npm install axios react-router-dom @mui/material @emotion/react @emotion/styled react-player
-
-# Verify installation
-npm list --depth=0
-```
-
-#### Build Frontend (Optional)
-
-```bash
-# For development, this step is optional as Vite serves files directly
-# For production deployment:
-npm run build
-```
-
-### Step 4: Camera Configuration
-
-Configure the cameras you want to monitor by editing the configuration file:
-
-```bash
-# Navigate to backend directory
-cd backend
-
-# Edit the camera configuration
-# Use your preferred text editor to modify cameras.json
-```
-
-#### Camera Configuration Options
-
-Edit `backend/cameras.json` to define your camera sources:
-
-```json
-[
-  {
-    "id": "LAPTOP-WEBCAM",
-    "rtsp_url": "0"
-  },
-  {
-    "id": "OFFICE-CAMERA-1",
-    "rtsp_url": "rtsp://username:password@192.168.1.100:554/stream1"
-  },
-  {
-    "id": "PARKING-CAMERA",
-    "rtsp_url": "rtsp://admin:admin123@10.0.0.50/live/main"
-  }
-]
-```
-
-#### Camera Source Types
-
-| Source Type          | Configuration                                 | Example                 |
-| -------------------- | --------------------------------------------- | ----------------------- |
-| **Built-in Webcam**  | `"rtsp_url": "0"`                             | Laptop camera           |
-| **USB Camera**       | `"rtsp_url": "1"`                             | External USB camera     |
-| **IP Camera (RTSP)** | `"rtsp_url": "rtsp://user:pass@ip:port/path"` | Network security camera |
-| **HTTP Stream**      | `"rtsp_url": "http://ip:port/stream"`         | Web-based camera        |
-
-#### Camera ID Guidelines
-
-- Use descriptive, unique identifiers
-- Avoid spaces and special characters
-- Examples: `ENTRANCE-CAM`, `CASHIER-1`, `WAREHOUSE-NORTH`
-
-### Step 5: Directory Structure Verification
-
-Ensure your project structure matches this layout:
-
-```
-Camonyou/
-├── backend/
-│   ├── models/                 # AI model files
-│   ├── uploads/               # Uploaded video storage
-│   ├── processed_data/        # Processed clips and thumbnails
-│   ├── instance/              # Database files
-│   ├── vigilens_core/         # Core application modules
-│   ├── cameras.json           # Camera configuration
-│   ├── requirements.txt       # Python dependencies
-│   └── run_all.py            # Main startup script
-├── frontend/
-│   ├── src/                   # React source code
-│   ├── public/               # Static assets
-│   ├── package.json          # Node.js dependencies
-│   └── dist/                 # Built frontend (created after build)
-└── README.md
-```
-
-## 🎬 Running VigiLens
-
-### Quick Start (Recommended)
-
-The easiest way to start VigiLens is using two terminals:
-
-#### Terminal 1: Backend Services
-
-```bash
-# Navigate to backend directory
-cd backend
-
-# Ensure virtual environment is active
-source venv/bin/activate  # On macOS/Linux
-# OR
-venv\Scripts\activate     # On Windows
-
-# Start all backend services
-python run_all.py
-```
-
-This single command starts:
-
-- ✅ Main Web Server (Port 5000)
-- ✅ Live Stream Server (Port 8080)
-- ✅ AI Workers (one per camera)
-
-#### Terminal 2: Frontend Development Server
-
-```bash
-# Navigate to frontend directory (in a new terminal)
-cd frontend
-
-# Start the development server
-npm run dev
-```
-
-### Accessing the Application
-
-Once both terminals show successful startup messages:
-
-1. **Open your web browser**
-2. **Navigate to:** `http://localhost:5173`
-3. **You should see the VigiLens dashboard**
-
-### Service Status Verification
-
-#### Check Backend Services
-
-- **Main API:** `http://localhost:5000/api/dashboard/stats`
-- **Live Stream:** `http://localhost:8080/stream/CAMERA-ID` (replace with actual camera ID)
-
-#### Check Frontend
-
-- **Development Server:** `http://localhost:5173`
-- **Should display:** React-based VigiLens interface
-
-### Alternative: Production Mode
-
-For production deployment:
-
-```bash
-# Build frontend
-cd frontend
-npm run build
-
-# Start backend only (serves built frontend)
-cd ../backend
-source venv/bin/activate
-python run_all.py
-
-# Access at: http://localhost:5000
-```
-
-## 📱 Using VigiLens
-
-### Dashboard Overview
-
-- **Total Incidents:** View cumulative count of detected anomalies
-- **Active Cameras:** Monitor currently connected camera feeds
-- **System Status:** Real-time status of all services
-- **Top Cameras:** Cameras with most incident detections
-
-### Live Monitoring
-
-1. **Navigate to Camera View:** Access live feeds from all configured cameras
-2. **Real-Time Annotations:** See pose estimation overlays in real-time
-3. **Incident Alerts:** Automatic notifications when anomalies are detected
-4. **Multi-Camera Grid:** Monitor multiple feeds simultaneously
-
-### Video Analysis
-
-1. **Upload Videos:** Drag and drop or select video files for analysis
-2. **Background Processing:** Videos are processed asynchronously
-3. **Progress Tracking:** Monitor analysis progress in real-time
-4. **Results Review:** View detected incidents with timestamps
-
-### Incident Management
-
-1. **Incident List:** Browse all detected anomalies chronologically
-2. **Video Playback:** Watch original and annotated video clips
-3. **Thumbnail Preview:** Quick visual reference for each incident
-4. **Export Capabilities:** Download video evidence for reporting
-
-### Camera Management
-
-1. **Add Cameras:** Configure new camera sources through the UI
-2. **Remove Cameras:** Deactivate camera feeds as needed
-3. **Live Configuration:** Changes take effect after service restart
-4. **Camera Testing:** Verify camera connectivity before deployment
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-#### Backend Issues
-
-**Problem:** `ModuleNotFoundError` when starting backend
-
-```bash
-# Solution: Ensure virtual environment is activated
-source venv/bin/activate  # macOS/Linux
-venv\Scripts\activate     # Windows
-
-# Reinstall dependencies if needed
-pip install -r requirements.txt
-```
-
-**Problem:** Camera connection fails
-
-```bash
-# Check camera configuration in cameras.json
-# Verify RTSP URL format: rtsp://username:password@ip:port/path
-# Test with VLC or similar player first
-```
-
-**Problem:** FFmpeg errors during video processing
-
-```bash
-# Verify FFmpeg installation
-ffmpeg -version
-
-# Check PATH environment variable includes FFmpeg
-# Reinstall FFmpeg if necessary
-```
-
-#### Frontend Issues
-
-**Problem:** `npm run dev` fails to start
-
-```bash
-# Clear npm cache and reinstall
-npm cache clean --force
-rm -rf node_modules package-lock.json
-npm install
-```
-
-**Problem:** Cannot connect to backend API
-
-- Ensure backend is running on port 5000
-- Check for CORS errors in browser console
-- Verify firewall settings
-
-#### Performance Issues
-
-**Problem:** High CPU usage with multiple cameras
-
-- **Solution:** Reduce number of simultaneous cameras
-- **Alternative:** Upgrade hardware or use GPU acceleration
-
-**Problem:** Memory leaks during long-term operation
-
-- **Solution:** Restart services periodically
-- **Monitor:** Use system monitoring tools to track resource usage
-
-### Logs and Debugging
-
-#### Backend Logs
-
-```bash
-# Run with verbose output
-cd backend
-python run_all.py
-
-# Check individual service logs
-python worker.py CAMERA-ID RTSP-URL
-```
-
-#### Frontend Logs
-
-```bash
-# Development server logs
-npm run dev
-
-# Browser console for JavaScript errors
-# Open browser DevTools (F12) → Console tab
-```
-
-### System Requirements Issues
-
-**Insufficient Memory:**
-
-- Close unnecessary applications
-- Consider reducing video resolution
-- Limit number of concurrent cameras
-
-**Storage Space:**
-
-- Regularly clean processed_data folder
-- Implement automatic cleanup policies
-- Monitor disk usage
-
-## 🔒 Security Considerations
-
-### Network Security
-
-- **RTSP Credentials:** Use strong passwords for camera access
-- **Network Isolation:** Consider separate VLAN for security cameras
-- **Firewall Rules:** Limit access to necessary ports only
-
-### Data Privacy
-
-- **Local Storage:** All data remains on local system by default
-- **Access Control:** Implement user authentication for production use
-- **Data Retention:** Establish policies for video data lifecycle
-
-### Production Deployment
-
-- **HTTPS:** Enable SSL/TLS for production environments
-- **Authentication:** Implement proper user management
-- **Backup:** Regular backup of incident database and video files
-
-## 📊 Performance Optimization
-
-### Hardware Optimization
-
-- **GPU Acceleration:** Install CUDA for faster AI processing
-- **Storage:** Use SSD for better video I/O performance
-- **Network:** Ensure stable network for RTSP streams
-
-### Software Optimization
-
-- **Model Selection:** Use lighter models for lower-end hardware
-- **Frame Rate:** Adjust processing frame rate based on requirements
-- **Resolution:** Balance detection accuracy with performance
-
-## 🤝 Contributing
-
-We welcome contributions to improve VigiLens! Please follow these guidelines:
-
-### Development Setup
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-### Code Standards
-
-- Follow PEP 8 for Python code
-- Use ESLint for JavaScript code
-- Add comments for complex logic
-- Include unit tests where applicable
-
-## 📄 License
-
-This project is developed as an academic capstone project. Please refer to the repository for licensing information.
-
-## 🆘 Support
-
-For issues and questions:
-
-1. **Check the troubleshooting section above**
-2. **Search existing GitHub issues**
-3. **Create a new issue with detailed information**
-4. **Include system specifications and error logs**
-
-## 🙏 Acknowledgments
-
-- **Adamson University** - Computer Science Program
-- **Ultralytics** - YOLOv11 implementation
-- **OpenCV Community** - Computer vision tools
-- **React Team** - Frontend framework
+# VigiLens
+
+VigiLens flags unusual human movement in surveillance footage — live or
+recorded — and presents the flagged segments to a human reviewer through a web
+dashboard.
+
+Developed as a Capstone for the BS Computer Science programme at Adamson
+University.
+
+> **Read this before deploying it anywhere.** VigiLens is a **pose-novelty
+> detector**, not a shoplifting classifier. It scores how unlike its training
+> data a person's movement is. Unusual movement is not wrongdoing, and the
+> system's accuracy **has not been measured** — no precision, recall or
+> false-positive rate exists for it yet. See [`MODEL_CARD.md`](MODEL_CARD.md)
+> and [`docs/EVALUATION.md`](docs/EVALUATION.md). An incident is a prompt to
+> look at footage, never a conclusion about what someone did.
 
 ---
 
-**Developed by:** Adamson University Computer Science Students  
-**Project Type:** Capstone Project  
-**Academic Year:** 2024-2025
+## What it does
+
+**Live monitoring**
+- Connects to multiple webcams, IP cameras or RTSP streams simultaneously, one
+  worker process per camera
+- Tracks each person with ByteTrack and scores their pose sequence continuously
+- Streams annotated feeds to the browser through an authenticated proxy
+- Saves a clip, an annotated clip and a thumbnail for each incident
+
+**Recorded footage**
+- Upload a video for background analysis with live progress reporting
+- Reports **every** anomaly in the file, each attributed to a tracked person
+
+**Review**
+- Dashboard of incidents with score, threshold, track id and video evidence
+- Operators record a verdict per incident — confirmed, false positive, or
+  inconclusive — which is what makes the real false-positive rate measurable
+- Role-based access: `admin` and `investigator`
+
+## How detection works
+
+```
+frame -> YOLOv11s-pose -> ByteTrack (identity)
+      -> per-track window of 12 poses (spanning 36 source frames)
+      -> GCAE tokenizer (graph convolution over the COCO-17 skeleton)
+      -> Shopformer transformer reconstructs the tokens
+      -> score = mean squared reconstruction error
+      -> score > ANOMALY_THRESHOLD  =>  incident
+```
+
+Only normalized 2D keypoints reach the anomaly model. It never sees pixels,
+faces or clothing.
+
+Windows are built **per tracked person**. This matters: a window mixing two
+people's poses makes the temporal model meaningless, and crowded scenes are the
+normal case in retail.
+
+## Performance
+
+**Not yet measured.** There is no ROC curve, precision figure or false-positive
+rate for this system, and the default threshold `ANOMALY_THRESHOLD = 0.015` was
+never calibrated against a labeled dataset.
+
+`backend/scripts/evaluate.py` is the harness that produces those numbers, and
+[`docs/EVALUATION.md`](docs/EVALUATION.md) explains how to run it and how to
+choose an operating point. Results belong in this section once they exist.
+
+## Architecture
+
+Four processes, coordinated by `backend/run_all.py`:
+
+| Process | Port | Role |
+|---|---|---|
+| `app.py` (Waitress) | 5000 | REST API, serves the built frontend, proxies live streams |
+| `stream_server.py` | 8080 | Internal MJPEG relay. **Loopback only, no auth of its own** |
+| `worker.py` | — | One per camera: capture, track, score, dispatch clips |
+| `save_clip.py` | — | Encodes an incident clip without blocking capture |
+
+Live footage reaches a browser only through `GET /api/stream/<camera_id>` on the
+main app, which requires a session. The relay is not exposed, because a browser
+cannot attach credentials to an `<img>` tag and an unauthenticated MJPEG
+endpoint would publish the cameras to anyone able to reach the port.
+
+```
+Camera -> worker (YOLOv11 + ByteTrack + scoring) -> relay :8080 (loopback)
+                       |                                  |
+                       v                                  v
+              save_clip.py -> clips + DB        app :5000 /api/stream (auth) -> browser
+```
+
+**Stack.** Backend: Python 3.10+, Flask, Waitress, SQLAlchemy, SQLite, OpenCV,
+PyTorch, Ultralytics YOLOv11, FFmpeg. Frontend: React 19, Vite, React Router,
+Axios, Material-UI.
+
+## Requirements
+
+- Python 3.10+
+- Node.js 20+
+- **FFmpeg on `PATH`** — clip encoding fails without it (`ffmpeg -version`)
+- 8 GB RAM minimum, 16 GB for multiple cameras. A CUDA GPU is optional but
+  substantially faster.
+- Model weights — see [`docs/MODELS.md`](docs/MODELS.md). They are **not** in
+  this repository.
+
+## Setup
+
+```bash
+git clone https://github.com/Ennsss/Vigilens.git
+cd Vigilens
+```
+
+### Backend
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate      # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Fetch the model weights into `backend/models/` per
+[`docs/MODELS.md`](docs/MODELS.md).
+
+Set a session key. **There is no default** — the app refuses to start without
+one, because a committed fallback key in a public repository lets anyone forge
+session cookies:
+
+```bash
+export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
+# For local development only, instead of the above:
+#   export VIGILENS_DEV=1   # random per-process key; logins reset on restart
+```
+
+Create the administrator. A password is generated and printed once — there is no
+default account:
+
+```bash
+flask --app app create-admin
+```
+
+Configure cameras:
+
+```bash
+cp cameras.example.json cameras.json   # then edit
+```
+
+`cameras.json` is untracked because RTSP URLs routinely embed credentials.
+
+| Source | `rtsp_url` |
+|---|---|
+| Built-in webcam | `"0"` |
+| USB camera | `"1"` |
+| IP camera | `"rtsp://user:pass@192.168.1.100:554/stream1"` |
+| HTTP stream | `"http://ip:port/stream"` |
+
+Camera ids must match `[A-Za-z0-9_-]{1,50}` — they reach the filesystem through
+clip filenames and the stream URL path.
+
+### Frontend
+
+```bash
+cd frontend
+npm ci
+```
+
+## Running
+
+```bash
+# Terminal 1
+cd backend && python run_all.py     # API :5000, relay :8080 (loopback), workers
+
+# Terminal 2
+cd frontend && npm run dev          # :5173
+```
+
+Open <http://localhost:5173> and log in with the credentials `create-admin`
+printed.
+
+For production, build the frontend and let the backend serve it:
+
+```bash
+cd frontend && npm run build
+cd ../backend && python run_all.py  # http://127.0.0.1:5000
+```
+
+Both services bind to `127.0.0.1` by default. Only expose them via a reverse
+proxy terminating TLS, with `VIGILENS_HTTPS=1` set so session cookies carry the
+`Secure` flag.
+
+## Configuration
+
+All optional except `SECRET_KEY`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SECRET_KEY` | *(required)* | Flask session key. No fallback exists. |
+| `VIGILENS_DEV` | off | Use an ephemeral random key instead of `SECRET_KEY` |
+| `VIGILENS_HTTPS` | off | Mark session cookies `Secure` |
+| `DATABASE_URL` | SQLite in `instance/` | SQLAlchemy URL |
+| `CORS_ORIGINS` | `localhost:5173` | Comma-separated allowed origins |
+| `ANOMALY_THRESHOLD` | `0.015` | Detection cutoff — **uncalibrated** |
+| `SEG_LEN` | `12` | Poses per detection window |
+| `FRAME_STRIDE` | `3` | Score every Nth frame. Identical live and offline. |
+| `INCIDENT_COOLDOWN` | `30` | Seconds before the same track can fire again |
+| `MAX_INCIDENTS_PER_VIDEO` | `20` | Cap per upload; logged when reached |
+| `MAX_UPLOAD_MB` | `2048` | Upload size limit |
+| `APP_HOST` / `APP_PORT` | `127.0.0.1` / `5000` | Main app bind |
+| `STREAM_HOST` / `STREAM_PORT` | `127.0.0.1` / `8080` | Relay bind — keep on loopback |
+
+Changing `SEG_LEN` or `FRAME_STRIDE` changes what a window covers, which
+invalidates any calibrated threshold. Recalibrate after touching either.
+
+## Development
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest          # 74 tests; needs no model weights
+ruff check .
+
+cd ../frontend
+npx eslint .
+npm run build
+```
+
+Tests deliberately avoid the checkpoints: `create_app()` and the detector import
+torch, OpenCV and Ultralytics lazily, so the API and detector-logic tests run
+without the 105 MB of weights. CI runs both suites on every push.
+
+## Security
+
+Implemented:
+
+- Session authentication on **every** API route, the incident media under
+  `/processed/`, and the live stream proxy
+- Role separation; admins only for user management, settings and camera
+  configuration
+- RTSP credentials redacted from `/api/cameras` for non-admin accounts
+- No default credentials, and no hardcoded session key
+- CORS restricted to configured origins
+- Both services on loopback by default; upload size cap and extension allowlist
+- Worker to clip-saver hand-off uses images plus a JSON manifest, not pickle
+
+Your responsibility when deploying:
+
+- TLS via a reverse proxy, with `VIGILENS_HTTPS=1`
+- Strong RTSP passwords, and ideally a separate VLAN for cameras
+- **A data retention policy and a job that enforces it.** Clips accumulate in
+  `backend/processed_data/` indefinitely; nothing prunes them. This is a real
+  gap, not an oversight in the documentation.
+- Notice to the people being recorded
+
+## Troubleshooting
+
+**`RuntimeError: SECRET_KEY is not set`** — intended. Set `SECRET_KEY`, or
+`VIGILENS_DEV=1` for local work.
+
+**`FileNotFoundError: Model file not found`** — weights missing, see
+[`docs/MODELS.md`](docs/MODELS.md).
+
+**`FFmpeg processing failed`** — check that `ffmpeg -version` resolves.
+
+**Live feed shows "Stream Offline"** — confirm `run_all.py` started the relay,
+that `cameras.json` exists and is valid JSON, and that you are logged in; the
+stream proxy returns 401 to an anonymous browser.
+
+**Camera will not connect** — test the RTSP URL in VLC first.
+
+**High CPU with several cameras** — raise `FRAME_STRIDE` (then recalibrate the
+threshold), reduce resolution, or use a GPU.
+
+## Repository layout
+
+```
+backend/
+  app.py                 API entrypoint and CLI commands
+  run_all.py             starts API, relay and workers
+  worker.py              per-camera capture, tracking and scoring
+  save_clip.py           incident clip encoding
+  config.py              all configuration and detection parameters
+  vigilens_core/
+    api/                 auth, cameras, dashboard, settings, tasks, video
+    database/models.py   User, Incident, Task, SystemSettings
+    processing/          pose_estimator, anomaly_detector, model_architectures
+  scripts/
+    evaluate.py          labeled-set evaluation harness
+    metrics.py           ROC / PR / threshold sweep
+  tests/                 74 tests, no weights required
+docs/
+  EVALUATION.md          how to calibrate the threshold honestly
+  MODELS.md              obtaining the weights
+MODEL_CARD.md            what the model does, what is unmeasured, known limits
+frontend/                React dashboard
+```
+
+## Contributing
+
+Match the existing style, keep `ruff check .` and `pytest` green, and add tests
+for behaviour changes. If you touch the detector, update
+[`MODEL_CARD.md`](MODEL_CARD.md) in the same commit — especially the Performance
+table.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
+
+## Acknowledgments
+
+Adamson University Computer Science Program · Ultralytics (YOLOv11, ByteTrack) ·
+OpenCV · PyTorch · React. The graph-convolution components follow ST-GCN
+(Yan, Xiong & Lin, AAAI 2018); see
+[`MODEL_CARD.md`](MODEL_CARD.md#provenance-and-attribution) for outstanding
+attribution work.
+
+---
+
+**Project type:** Capstone · **Academic year:** 2024–2025

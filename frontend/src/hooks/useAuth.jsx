@@ -40,6 +40,10 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// Fast Refresh prefers one component per module, but the provider and its
+// hook belong together and seven modules import the hook from here. Splitting
+// the file would churn all of them for a dev-ergonomics rule.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   return useContext(AuthContext);
 };

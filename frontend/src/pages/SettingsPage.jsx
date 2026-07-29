@@ -24,7 +24,7 @@ import "./SettingsPage.css";
 
 const SettingsPage = () => {
   const { user } = useAuth();
-  const [settings, setSettings] = useState({});
+  const [, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [diskUsage, setDiskUsage] = useState({});
@@ -151,7 +151,7 @@ const SettingsPage = () => {
         ...prev,
         [key]: response.data,
       }));
-    } catch (err) {
+    } catch {
       setPathValidation((prev) => ({
         ...prev,
         [key]: { valid: false, error: "Failed to validate path" },
@@ -190,13 +190,6 @@ const SettingsPage = () => {
     } finally {
       setSaving(false);
     }
-  };
-
-  const formatBytes = (bytes) => {
-    if (!bytes) return "0 B";
-    const sizes = ["B", "KB", "MB", "GB", "TB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${sizes[i]}`;
   };
 
   const calculateUsagePercentage = (used, total) => {

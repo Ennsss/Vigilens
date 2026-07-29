@@ -38,7 +38,7 @@ export const generateVideoThumbnail = (file) => {
       }
     };
 
-    video.onerror = (e) => {
+    video.onerror = () => {
       URL.revokeObjectURL(video.src);
       reject(new Error("Error loading video file for thumbnail generation."));
     };

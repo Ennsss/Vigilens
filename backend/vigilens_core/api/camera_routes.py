@@ -17,6 +17,9 @@ _CREDENTIALS_RE = re.compile(r'(?<=://)([^:/@]+):([^@/]+)(?=@)')
 
 def _cameras_path():
     """Resolve cameras.json inside a request context."""
+    configured = current_app.config.get('CAMERAS_FILE')
+    if configured:
+        return configured
     return os.path.join(current_app.root_path, '..', 'cameras.json')
 
 
@@ -29,7 +32,7 @@ def _redact(url):
 
 def _load_cameras():
     try:
-        with open(_cameras_path(), 'r') as f:
+        with open(_cameras_path()) as f:
             return json.load(f)
     except FileNotFoundError:
         return []
