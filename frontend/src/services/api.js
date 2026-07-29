@@ -20,6 +20,12 @@ export const uploadVideo = (file, onUploadProgress) => {
 export const getIncidents = () => apiClient.get("/incidents");
 export const getIncidentById = (id) => apiClient.get(`/incidents/${id}`);
 
+// --- INCIDENT REVIEW ---
+// outcome is one of "confirmed" | "false_positive" | "inconclusive"
+export const reviewIncident = (id, outcome) =>
+  apiClient.post(`/incidents/${id}/review`, { outcome });
+export const getReviewStats = () => apiClient.get("/incidents/review-stats");
+
 // --- NEW CAMERA ROUTES ---
 export const getCameras = () => apiClient.get("/cameras");
 export const updateCameras = (cameras) => apiClient.post("/cameras", cameras);

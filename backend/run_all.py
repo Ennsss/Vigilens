@@ -16,15 +16,25 @@ def start_main_server():
     print("[Main Server] Starting...")
     from waitress import serve
     from app import app  # Import the app object from your app.py
-    serve(app, host='0.0.0.0', port=5000)
+    # Loopback by default. This app serves incident footage; only bind it to a
+    # routable interface once it is behind TLS and a reverse proxy.
+    host = os.environ.get('APP_HOST', '127.0.0.1')
+    port = int(os.environ.get('APP_PORT', '5000'))
+    print(f"[Main Server] Listening on http://{host}:{port}")
+    serve(app, host=host, port=port)
 
 def start_stream_server():
     """
-    Imports and runs the stream server Flask app.
+    Imports and runs the internal MJPEG relay.
     """
     print("[Stream Server] Starting...")
     from stream_server import app as stream_app # Import the app from stream_server.py
-    stream_app.run(host='0.0.0.0', port=8080)
+    # Always loopback: this relay has no authentication of its own. Browsers
+    # reach live footage through the main app's /api/stream/<id> proxy, which
+    # requires a session.
+    host = os.environ.get('STREAM_HOST', '127.0.0.1')
+    port = int(os.environ.get('STREAM_PORT', '8080'))
+    stream_app.run(host=host, port=port, threaded=True)
 
 def start_workers():
     """

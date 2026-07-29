@@ -1,6 +1,7 @@
 # backend/vigilens_core/api/dashboard_routes.py
 import json
 from flask import Blueprint, jsonify, current_app
+from flask_login import login_required
 from sqlalchemy import func
 from ..database.models import db, Incident
 import os
@@ -8,6 +9,7 @@ import os
 dashboard_bp = Blueprint('dashboard_api', __name__)
 
 @dashboard_bp.route('/dashboard/stats', methods=['GET'])
+@login_required
 def get_dashboard_stats():
     """
     Calculates and returns key statistics for the dashboard overview.

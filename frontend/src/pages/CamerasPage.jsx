@@ -4,7 +4,10 @@ import { getCameras, updateCameras } from "../services/api";
 import "./CamerasPage.css";
 import { FiTrash2, FiPlus, FiSettings, FiX } from "react-icons/fi";
 
-const STREAM_BASE_URL = "http://127.0.0.1:8080/stream";
+// Relative, so it goes through the authenticated backend proxy and carries the
+// session cookie. Pointing an <img> straight at the relay on :8080 bypassed
+// login entirely, and the relay is now bound to loopback anyway.
+const STREAM_BASE_URL = "/api/stream";
 
 const CamerasPage = () => {
   const [cameras, setCameras] = useState([]);

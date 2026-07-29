@@ -1,10 +1,12 @@
 # backend/vigilens_core/api/task_routes.py
 from flask import Blueprint, jsonify
+from flask_login import login_required
 from ..database.models import Task
 
 task_bp = Blueprint('task_api', __name__)
 
 @task_bp.route('/task_status/<task_id>', methods=['GET'])
+@login_required
 def get_task_status(task_id):
     """
     Checks the database and returns the current status of a given task.

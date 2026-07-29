@@ -1,19 +1,24 @@
-from flask import current_app
-from vigilens_core import create_app
-from vigilens_core.database.models import db, Incident, User, Role
-from datetime import datetime
 import os
-from waitress import serve # <-- IMPORT WAITRESS
+import secrets
+
+import click
+from flask import current_app
+from waitress import serve
+
+from vigilens_core import create_app
+from vigilens_core.database.models import Incident, Role, User, db, utc_now
 
 app = create_app()
+
 
 @app.shell_context_processor
 def make_shell_context():
     return {'db': db, 'Incident': Incident, 'User': User, 'Role': Role}
 
+
 @app.cli.command("seed")
 def seed_database():
-    # This function remains the same
+    """Insert one placeholder incident for UI development."""
     print("Seeding database with dummy incident data...")
     with app.app_context():
         processed_folder = current_app.config['PROCESSED_DATA_FOLDER']
@@ -23,11 +28,13 @@ def seed_database():
             if not os.path.exists(path):
                 with open(path, 'w') as f:
                     f.write("dummy file")
-        
+
         incident1 = Incident(
-            timestamp=datetime.utcnow(),
+            timestamp=utc_now(),
             camera_id="CAM-01-SEED",
-            tracker_id="person_seed_1",
+            tracker_id="seed-track-1",
+            anomaly_score=0.0,
+            threshold=current_app.config['ANOMALY_THRESHOLD'],
             original_clip_path="original1.mp4",
             annotated_clip_path="annotated1.mp4",
             thumbnail_path="thumb1.jpg"
@@ -36,26 +43,51 @@ def seed_database():
         db.session.commit()
         print("Database seeded successfully!")
 
+
 @app.cli.command("create-admin")
-def create_admin():
-    """Creates the default admin user."""
-    print("Creating admin user...")
+@click.option('--username', default='admin', show_default=True,
+              help="Username for the administrator account.")
+def create_admin(username):
+    """Create an administrator account with a strong random password.
+
+    This deliberately does not accept a password on the command line and never
+    sets a known default. A surveillance system reachable with admin/admin is
+    not access-controlled in any meaningful sense. Supply
+    VIGILENS_ADMIN_PASSWORD to choose the password non-interactively (useful in
+    CI); otherwise one is generated and printed exactly once.
+    """
     with app.app_context():
-        if User.query.filter_by(username='admin').first():
-            print("Admin user already exists.")
+        if User.query.filter_by(username=username).first():
+            print(f"User {username!r} already exists. No change made.")
+            print("To reset the password, use the admin UI or delete the user first.")
             return
-        
-        admin_user = User(username='admin', role=Role.ADMIN)
-        admin_user.set_password('admin') # You should change this in a real app
+
+        password = os.environ.get('VIGILENS_ADMIN_PASSWORD')
+        generated = password is None
+        if generated:
+            password = secrets.token_urlsafe(18)
+        elif len(password) < 12:
+            raise SystemExit(
+                "VIGILENS_ADMIN_PASSWORD must be at least 12 characters."
+            )
+
+        admin_user = User(username=username, role=Role.ADMIN)
+        admin_user.set_password(password)
         db.session.add(admin_user)
         db.session.commit()
-        print("Admin user created successfully with username 'admin' and password 'admin'.")
+
+        print(f"Admin user {username!r} created.")
+        if generated:
+            print("=" * 62)
+            print(f"  Password: {password}")
+            print("  This is shown once and is not recoverable. Store it now.")
+            print("=" * 62)
 
 
 if __name__ == '__main__':
-    # --- THIS IS THE CRUCIAL CHANGE ---
-    # We are no longer using app.run().
-    # We are now using Waitress, a production-ready server that
-    # correctly handles video streaming.
-    print("Starting server with Waitress on http://127.0.0.1:5000")
-    serve(app, host='127.0.0.1', port=5000)
+    # Waitress rather than app.run(): it is a production WSGI server and
+    # handles the long-lived streaming responses correctly.
+    host = os.environ.get('APP_HOST', '127.0.0.1')
+    port = int(os.environ.get('APP_PORT', '5000'))
+    print(f"Starting server with Waitress on http://{host}:{port}")
+    serve(app, host=host, port=port)

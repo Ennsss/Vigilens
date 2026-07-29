@@ -48,6 +48,15 @@ backend/uploads/
 backend/processed_data/
 *.pkl
 
+# Model weights. These are ~105 MB and are distributed as GitHub Release
+# assets, not committed. See docs/MODELS.md for how to fetch them.
+backend/models/*.pt
+backend/models/*.pth
+
+# Camera config can contain RTSP credentials. Copy cameras.example.json to
+# cameras.json locally; the real file is never tracked.
+backend/cameras.json
+
 # IDE and OS files
 .vscode/
 .idea/
